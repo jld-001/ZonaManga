@@ -1,0 +1,549 @@
+
+import type { Prestamo } from "../entidades/prestamo.js";
+import type { Usuario } from "../entidades/usuario.js";
+import type { EstadoLibro } from "../entidades/DetalleDevolucion.js";
+
+import type { ResumenPrestamoDTO } from
+    "../dto/resumenPrestamo.js";
+
+import type { ReporteDevolucionDTO } from
+    "../dto/reporteDevolucion.js";
+
+import type { EstadisticasPrestamosDTO } from
+    "../dto/estadisticasPrestamo.js";
+
+export class RegistroPrestamos {
+
+    private readonly prestamos: Prestamo[] = [];
+
+    public registrarPrestamo(prestamo: Prestamo): boolean {
+        if (this.existePrestamo(prestamo.id)) {
+            return false;
+        }
+
+        this.prestamos.push(prestamo);
+
+        return true;
+    }
+
+    public buscarPrestamoPorId(id: number): Prestamo | undefined {
+        return this.prestamos.find(
+            prestamo => prestamo.id === id
+        );
+    }
+
+    public existePrestamo(id: number): boolean {
+        return this.buscarPrestamoPorId(id) !== undefined;
+    }
+
+    public obtenerPrestamos(): Prestamo[] {
+        return [...this.prestamos];
+    }
+
+    public consultarCantidadPrestamos(): number {
+        return this.prestamos.length;
+    }
+
+    public buscarPrestamoActivoPorLibro(
+        idLibro: number
+    ): Prestamo | undefined {
+        return this.prestamos.find(
+            prestamo =>
+                prestamo.libro.id === idLibro &&
+                prestamo.estaActivo()
+        );
+    }
+
+    public buscarPrimerPrestamoActivoPorUsuario(
+        usuario: Usuario
+    ): Prestamo | undefined {
+        return this.prestamos.find(
+            prestamo =>
+                prestamo.usuario.id === usuario.id &&
+                prestamo.estaActivo()
+        );
+    }
+
+    public buscarPrimerPrestamoActivoPorBibliotecario(
+        idBibliotecario: number
+    ): Prestamo | undefined {
+        return this.prestamos.find(
+            prestamo =>
+                prestamo.bibliotecario.id === idBibliotecario &&
+                prestamo.estaActivo()
+        );
+    }
+
+    public buscarPrimeraDevolucionConDanos():
+        Prestamo | undefined {
+        return this.prestamos.find(
+            prestamo =>
+                prestamo.getDetalleDevolucion()
+                    ?.presentaDanos() ?? false
+        );
+    }
+
+    public buscarPrestamoActivoPorLibroYUsuario(
+        idLibro: number,
+        usuario: Usuario
+    ): Prestamo | undefined {
+        return this.prestamos.find(
+            prestamo =>
+                prestamo.libro.id === idLibro &&
+                prestamo.usuario.id === usuario.id &&
+                prestamo.estaActivo()
+        );
+    }
+
+    public obtenerPrestamosActivos(): Prestamo[] {
+        return this.prestamos.filter(
+            prestamo => prestamo.estaActivo()
+        );
+    }
+
+    public obtenerPrestamosFinalizados(): Prestamo[] {
+        return this.prestamos.filter(
+            prestamo => !prestamo.estaActivo()
+        );
+    }
+
+    public obtenerHistorialUsuario(usuario: Usuario): Prestamo[] {
+        return this.prestamos.filter(
+            prestamo => prestamo.usuario.id === usuario.id
+        );
+    }
+
+    public obtenerPrestamosActivosPorUsuario(
+        usuario: Usuario
+    ): Prestamo[] {
+        return this.prestamos.filter(
+            prestamo =>
+                prestamo.usuario.id === usuario.id &&
+                prestamo.estaActivo()
+        );
+    }
+
+    public obtenerHistorialLibro(idLibro: number): Prestamo[] {
+        return this.prestamos.filter(
+            prestamo => prestamo.libro.id === idLibro
+        );
+    }
+
+    public obtenerPrestamosPorBibliotecario(
+        idBibliotecario: number
+    ): Prestamo[] {
+        return this.prestamos.filter(
+            prestamo =>
+                prestamo.bibliotecario.id === idBibliotecario
+        );
+    }
+
+    public obtenerDevolucionesConDanos(): Prestamo[] {
+        return this.prestamos.filter(
+            prestamo =>
+                prestamo.getDetalleDevolucion()
+                    ?.presentaDanos() ?? false
+        );
+    }
+
+    public obtenerPrestamosPorRangoFechas(
+        inicio: Date,
+        fin: Date
+    ): Prestamo[] {
+        if (!(inicio instanceof Date) || !(fin instanceof Date)) {
+            return [];
+        }
+
+        const tiempoInicio = inicio.getTime();
+        const tiempoFin = fin.getTime();
+
+        if (
+            Number.isNaN(tiempoInicio) ||
+            Number.isNaN(tiempoFin) ||
+            tiempoInicio > tiempoFin
+        ) {
+            return [];
+        }
+
+        return this.prestamos.filter(prestamo => {
+            const tiempoPrestamo =
+                prestamo.getFechaPrestamo().getTime();
+
+            return tiempoPrestamo >= tiempoInicio &&
+                tiempoPrestamo <= tiempoFin;
+        });
+    }
+
+    public obtenerIdsPrestamos(): number[] {
+        return this.prestamos.map(
+            prestamo => prestamo.id
+        );
+    }
+
+    public obtenerTitulosLibrosPrestados(): string[] {
+        return this.obtenerPrestamosActivos().map(
+            prestamo => prestamo.libro.titulo
+        );
+    }
+
+    public obtenerResumenesTextuales(): string[] {
+        return this.prestamos.map(
+            prestamo => prestamo.obtenerResumen()
+        );
+    }
+
+    private convertirAResumen(
+        prestamo: Prestamo
+    ): ResumenPrestamoDTO {
+        return {
+            id: prestamo.id,
+            libro: prestamo.libro.titulo,
+            usuario: prestamo.usuario.nombre,
+            bibliotecario: prestamo.bibliotecario.nombre,
+            estado: prestamo.estaActivo()
+                ? "Activo"
+                : "Finalizado",
+            fechaPrestamo: prestamo
+                .getFechaPrestamo()
+                .toISOString(),
+            fechaLimiteDevolucion: prestamo
+                .getFechaLimiteDevolucion()
+                .toISOString(),
+            plazoDias: prestamo.plazoDias,
+            tarifaMultaDiaria: prestamo.tarifaMultaDiaria
+        };
+    }
+
+    public obtenerResumenesPrestamos(): ResumenPrestamoDTO[] {
+        return this.prestamos.map(
+            prestamo => this.convertirAResumen(prestamo)
+        );
+    }
+
+    public obtenerResumenesPrestamosActivos():
+        ResumenPrestamoDTO[] {
+        return this.obtenerPrestamosActivos().map(
+            prestamo => this.convertirAResumen(prestamo)
+        );
+    }
+
+    public obtenerResumenHistorialUsuario(
+        usuario: Usuario
+    ): ResumenPrestamoDTO[] {
+        return this.obtenerHistorialUsuario(usuario).map(
+            prestamo => this.convertirAResumen(prestamo)
+        );
+    }
+
+    private convertirAReporteDevolucion(
+        prestamo: Prestamo
+    ): ReporteDevolucionDTO {
+        const detalle = prestamo.getDetalleDevolucion();
+
+        const duracion = prestamo.calcularDuracionPrestamo();
+
+        if (detalle === null || duracion === null) {
+            throw new Error("El préstamo debe estar finalizado.");
+        }
+
+        return {
+            idPrestamo: prestamo.id,
+            libro: prestamo.libro.titulo,
+            usuario: prestamo.usuario.nombre,
+            fechaDevolucion: detalle
+                .getFechaDevolucion()
+                .toISOString(),
+            estadoLibro: detalle.estadoLibro,
+            observaciones: detalle.observaciones,
+            duracionDias: duracion,
+            presentaDanos: detalle.presentaDanos(),
+            fechaLimiteDevolucion: prestamo
+                .getFechaLimiteDevolucion()
+                .toISOString(),
+            diasRetraso: prestamo.calcularDiasRetraso(),
+            montoMulta: prestamo.calcularMultaRetraso()
+        };
+    }
+
+    public obtenerReportesDevoluciones():
+        ReporteDevolucionDTO[] {
+        return this.obtenerPrestamosFinalizados().map(
+            prestamo =>
+                this.convertirAReporteDevolucion(prestamo)
+        );
+    }
+
+    public obtenerReportesDevolucionesConDanos():
+        ReporteDevolucionDTO[] {
+        return this.obtenerDevolucionesConDanos().map(
+            prestamo =>
+                this.convertirAReporteDevolucion(prestamo)
+        );
+    }
+
+    public existenPrestamosActivos(): boolean {
+        return this.prestamos.some(
+            prestamo => prestamo.estaActivo()
+        );
+    }
+
+    public usuarioTienePrestamosActivos(
+        usuario: Usuario
+    ): boolean {
+        return this.prestamos.some(
+            prestamo =>
+                prestamo.usuario.id === usuario.id &&
+                prestamo.estaActivo()
+        );
+    }
+
+    public libroTienePrestamoActivo(idLibro: number): boolean {
+        return this.prestamos.some(
+            prestamo =>
+                prestamo.libro.id === idLibro &&
+                prestamo.estaActivo()
+        );
+    }
+
+    public existenDevolucionesConDanos(): boolean {
+        return this.prestamos.some(
+            prestamo =>
+                prestamo.getDetalleDevolucion()
+                    ?.presentaDanos() ?? false
+        );
+    }
+
+    public todosLosPrestamosEstanFinalizados(): boolean {
+        return this.prestamos.every(
+            prestamo => !prestamo.estaActivo()
+        );
+    }
+
+    public todosLosPrestamosFinalizadosSinDanos(): boolean {
+        return this.obtenerPrestamosFinalizados().every(
+            prestamo =>
+                prestamo.getDetalleDevolucion()
+                    ?.presentaDanos() === false
+        );
+    }
+
+    public todosLosPrestamosSonConsistentes(): boolean {
+        return this.prestamos.every(prestamo => {
+            if (prestamo.estaActivo()) {
+                return !prestamo.libro.estaDisponible() &&
+                    prestamo.usuario.consultarPrestamosActivos() > 0;
+            }
+
+            return prestamo.getDetalleDevolucion() !== null;
+        });
+    }
+
+    public calcularTotalDiasPrestados(): number {
+        return this.obtenerPrestamosFinalizados().reduce(
+            (total, prestamo) =>
+                total +
+                (prestamo.calcularDuracionPrestamo() ?? 0),
+            0
+        );
+    }
+
+    public calcularPromedioDuracionPrestamos(): number {
+        const finalizados = this.obtenerPrestamosFinalizados();
+
+        if (finalizados.length === 0) {
+            return 0;
+        }
+
+        const totalDias = finalizados.reduce(
+            (total, prestamo) =>
+                total +
+                (prestamo.calcularDuracionPrestamo() ?? 0),
+            0
+        );
+
+        return totalDias / finalizados.length;
+    }
+
+    public obtenerPrestamoDeMayorDuracion():
+        Prestamo | undefined {
+        return this.obtenerPrestamosFinalizados()
+            .reduce<Prestamo | undefined>(
+                (mayor, prestamo) => {
+                    if (mayor === undefined) {
+                        return prestamo;
+                    }
+
+                    const duracionActual =
+                        prestamo.calcularDuracionPrestamo() ?? 0;
+
+                    const duracionMayor =
+                        mayor.calcularDuracionPrestamo() ?? 0;
+
+                    return duracionActual > duracionMayor
+                        ? prestamo
+                        : mayor;
+                },
+                undefined
+            );
+    }
+
+    public contabilizarPrestamosPorLibro():
+        Record<number, number> {
+        return this.prestamos.reduce<Record<number, number>>(
+            (acumulador, prestamo) => {
+                const idLibro = prestamo.libro.id;
+
+                acumulador[idLibro] =
+                    (acumulador[idLibro] ?? 0) + 1;
+
+                return acumulador;
+            },
+            {}
+        );
+    }
+
+    public contabilizarPrestamosPorEstadoFisico():
+        Record<EstadoLibro, number> {
+        return this.obtenerPrestamosFinalizados()
+            .reduce<Record<EstadoLibro, number>>(
+                (acumulador, prestamo) => {
+                    const detalle =
+                        prestamo.getDetalleDevolucion();
+
+                    if (detalle !== null) {
+                        acumulador[detalle.estadoLibro]++;
+                    }
+
+                    return acumulador;
+                },
+                {
+                    Bueno: 0,
+                    Deteriorado: 0,
+                    Dañado: 0
+                }
+            );
+    }
+
+    public obtenerEstadisticasGenerales():
+        EstadisticasPrestamosDTO {
+        const estadisticas = this.prestamos.reduce(
+            (acumulador, prestamo) => {
+                acumulador.totalPrestamos++;
+
+                if (prestamo.estaActivo()) {
+                    acumulador.prestamosActivos++;
+                } else {
+                    acumulador.prestamosFinalizados++;
+
+                    acumulador.totalDiasPrestados +=
+                        prestamo.calcularDuracionPrestamo() ?? 0;
+
+                    if (
+                        prestamo.getDetalleDevolucion()
+                            ?.presentaDanos()
+                    ) {
+                        acumulador.devolucionesConDanos++;
+                    }
+                }
+
+                return acumulador;
+            },
+            {
+                totalPrestamos: 0,
+                prestamosActivos: 0,
+                prestamosFinalizados: 0,
+                devolucionesConDanos: 0,
+                totalDiasPrestados: 0
+            }
+        );
+
+        const promedioDuracionDias =
+            estadisticas.prestamosFinalizados === 0
+                ? 0
+                : estadisticas.totalDiasPrestados /
+                estadisticas.prestamosFinalizados;
+
+        return {
+            ...estadisticas,
+            promedioDuracionDias
+        };
+    }
+
+    public obtenerIdsLibrosUnicos(): number[] {
+        const ids = this.prestamos.map(
+            prestamo => prestamo.libro.id
+        );
+
+        return [...new Set(ids)];
+    }
+
+    public obtenerIdsBibliotecariosUnicos(): number[] {
+        const ids = this.prestamos.map(
+            prestamo => prestamo.bibliotecario.id
+        );
+
+        return [...new Set(ids)];
+    }
+
+    public obtenerUsuariosUnicos(): Usuario[] {
+        const usuarios = new Map<number, Usuario>();
+
+        for (const prestamo of this.prestamos) {
+            if (!usuarios.has(prestamo.usuario.id)) {
+                usuarios.set(
+                    prestamo.usuario.id,
+                    prestamo.usuario
+                );
+            }
+        }
+
+        return [...usuarios.values()];
+    }
+
+    public consultarCantidadUsuariosConPrestamos(): number {
+        return this.obtenerUsuariosUnicos().length;
+    }
+
+    public obtenerPrestamosVencidos(
+        fechaReferencia: Date = new Date()
+    ): Prestamo[] {
+        if (
+            !(fechaReferencia instanceof Date) ||
+            Number.isNaN(fechaReferencia.getTime())
+        ) {
+            throw new Error("La fecha de referencia no es válida.");
+        }
+
+        return this.prestamos.filter(
+            prestamo =>
+                prestamo.estaActivo() &&
+                prestamo.getFechaLimiteDevolucion().getTime() <
+                fechaReferencia.getTime()
+        );
+    }
+
+    public existenPrestamosVencidos(
+        fechaReferencia: Date = new Date()
+    ): boolean {
+        if (
+            !(fechaReferencia instanceof Date) ||
+            Number.isNaN(fechaReferencia.getTime())
+        ) {
+            throw new Error("La fecha de referencia no es válida.");
+        }
+
+        return this.prestamos.some(
+            prestamo =>
+                prestamo.estaActivo() &&
+                prestamo.getFechaLimiteDevolucion().getTime() <
+                fechaReferencia.getTime()
+        );
+    }
+
+    public obtenerResumenesPrestamosVencidos(
+        fechaReferencia: Date = new Date()
+    ): ResumenPrestamoDTO[] {
+        return this.obtenerPrestamosVencidos(fechaReferencia)
+            .map(prestamo => this.convertirAResumen(prestamo));
+    }
+}

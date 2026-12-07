@@ -1,4 +1,4 @@
-import type { Biblioteca } from "../entidades/biblioteca.js";
+import type { RegistrableLibro } from "../interfaces/registrableLibro.js";
 import { Libro } from "../entidades/libro.js";
 
 import type { DatosLibro } from "../dto/datoLibro.js";
@@ -38,7 +38,7 @@ export class ServicioImportacion {
     }
 
     public static importarLibro(
-        biblioteca: Biblioteca,
+        registro: RegistrableLibro,
         datos: unknown
     ): Resultado<Libro, ErrorImportacionLibro> {
 
@@ -50,13 +50,13 @@ export class ServicioImportacion {
 
         const { id, titulo, autor } = resultado.datos;
 
-        if (biblioteca.existeLibro(id)) {
+        if (registro.existeLibro(id)) {
             return crearFallo("LIBRO_DUPLICADO");
         }
 
         const libro = new Libro(id, titulo, autor);
 
-        if (!biblioteca.registrarLibro(libro)) {
+        if (!registro.registrarLibro(libro)) {
             return crearFallo("ERROR_REGISTRO");
         }
 
@@ -64,7 +64,7 @@ export class ServicioImportacion {
     }
 
     public static importarLibroDesdeJson(
-        biblioteca: Biblioteca,
+        registro: RegistrableLibro,
         contenido: string
     ): Resultado<Libro, ErrorImportacionLibro> {
 
@@ -75,7 +75,7 @@ export class ServicioImportacion {
         }
 
         return this.importarLibro(
-            biblioteca,
+            registro,
             resultado.datos
         );
     }

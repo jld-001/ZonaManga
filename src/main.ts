@@ -405,23 +405,18 @@ class PersonaPrueba extends Persona {
     const libro2 = new Libro(2, "Física", "Serway");
     const libro3 = new Libro(3, "Ficciones", "Jorge Luis Borges");
     const libro4 = new Libro(4, "Don Quijote", "Miguel de Cervantes");
+    const libro5 = new Libro(5, "El principito", "Antoine de Saint-Exupéry");
 
     const usuario1 = crearUsuario(1, "Ana");
     const usuario2 = crearUsuario(2, "Carlos");
-
-    // Préstamo exitoso.
 
     console.assert(prestarLibro(libro1, usuario1) === true);
 
     console.assert(libro1.estaDisponible() === false);
     console.assert(usuario1.consultarPrestamosActivos() === 1);
 
-    // Intentar prestar un libro no disponible.
-
     console.assert(prestarLibro(libro1, usuario2) === false);
     console.assert(usuario2.consultarPrestamosActivos() === 0);
-
-    // Usuario suspendido.
 
     usuario2.suspender();
 
@@ -429,16 +424,28 @@ class PersonaPrueba extends Persona {
     console.assert(libro2.estaDisponible() === true);
     console.assert(usuario2.consultarPrestamosActivos() === 0);
 
-    // Límite de préstamos.
+    usuario2.reactivar();
+
+    console.assert(!usuario2.estaSuspendido());
+    console.assert(usuario2.puedeSolicitarPrestamo());
 
     console.assert(prestarLibro(libro2, usuario2) === true);
     console.assert(prestarLibro(libro3, usuario2) === true);
+    console.assert(prestarLibro(libro4, usuario2) === true);
 
     console.assert(usuario2.consultarPrestamosActivos() === 3);
 
-    console.assert(prestarLibro(libro4, usuario2) === false);
+    const evaluacion = usuario2.evaluarSolicitudPrestamo();
 
-    console.assert(libro4.estaDisponible() === true);
+    console.assert(
+        !evaluacion.exito &&
+        evaluacion.error === "LIMITE_PRESTAMOS_ALCANZADO"
+    );
+
+    console.assert(libro5.estaDisponible());
+    console.assert(prestarLibro(libro5, usuario2) === false);
+
+    console.assert(libro5.estaDisponible() === true);
     console.assert(usuario2.consultarPrestamosActivos() === 3);
 
     console.log(
@@ -1361,7 +1368,7 @@ console.log("===== FIN DE LAS PRUEBAS =====");
 
     const usuario1 = crearUsuario(1, "Ana");
     const usuario2 = crearUsuario(2, "Carlos");
-    const usuario3 = crearUsuario(1, "Ana");
+    const usuario3 = crearUsuario(3, "Ana");
 
     const bibliotecario1 = new Bibliotecario(1, "Roberto");
     const bibliotecario2 = new Bibliotecario(2, "Laura");
@@ -1682,7 +1689,7 @@ console.log("===== FIN DE LAS PRUEBAS =====");
 
     const usuario1 = crearUsuario(1, "Ana");
     const usuario2 = crearUsuario(2, "Carlos");
-    const usuario3 = crearUsuario(1, "Ana");
+    const usuario3 = crearUsuario(3, "Ana");
 
     const bibliotecario1 = new Bibliotecario(1, "Roberto");
     const bibliotecario2 = new Bibliotecario(2, "Laura");
@@ -2078,7 +2085,7 @@ console.log("===== FIN DE LAS PRUEBAS =====");
 
         const usuario1 = crearUsuario(1, "Ana");
         const usuario2 = crearUsuario(2, "Carlos");
-        const usuario3 = crearUsuario(1, "Ana");
+        const usuario3 = crearUsuario(3, "Ana");
 
         const bibliotecario1 = new Bibliotecario(1, "Roberto");
         const bibliotecario2 = new Bibliotecario(2, "Laura");
@@ -2454,7 +2461,7 @@ console.log("===== FIN DE LAS PRUEBAS =====");
 
         console.assert(
             registro.usuarioTienePrestamosActivos(
-                crearUsuario(1, "Ana")
+                crearUsuario(3, "Ana")
             ) === false
         );
 

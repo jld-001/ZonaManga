@@ -12,42 +12,37 @@ import type { ReporteDevolucionDTO } from
 import type { EstadisticasPrestamosDTO } from
     "../dto/estadisticasPrestamo.js";
 
+import { RegistroGenerico } from "../colecciones/registroGenerico.js";
+
 export class RegistroPrestamos {
 
-    private readonly prestamos: Prestamo[] = [];
+    private readonly prestamos = new RegistroGenerico<Prestamo>();
 
     public registrarPrestamo(prestamo: Prestamo): boolean {
-        if (this.existePrestamo(prestamo.id)) {
-            return false;
-        }
 
-        this.prestamos.push(prestamo);
-
-        return true;
+        return this.prestamos.registrar(prestamo)
     }
 
     public buscarPrestamoPorId(id: number): Prestamo | undefined {
-        return this.prestamos.find(
-            prestamo => prestamo.id === id
-        );
+        return this.prestamos.buscarPorId(id);
     }
 
     public existePrestamo(id: number): boolean {
-        return this.buscarPrestamoPorId(id) !== undefined;
+        return this.prestamos.existe(id);
     }
 
     public obtenerPrestamos(): Prestamo[] {
-        return [...this.prestamos];
+        return this.prestamos.obtenerTodos();
     }
 
     public consultarCantidadPrestamos(): number {
-        return this.prestamos.length;
+        return this.prestamos.consultarCantidad();
     }
 
     public buscarPrestamoActivoPorLibro(
         idLibro: number
     ): Prestamo | undefined {
-        return this.prestamos.find(
+        return this.prestamos.buscar(
             prestamo =>
                 prestamo.libro.id === idLibro &&
                 prestamo.estaActivo()
@@ -57,7 +52,7 @@ export class RegistroPrestamos {
     public buscarPrimerPrestamoActivoPorUsuario(
         usuario: Usuario
     ): Prestamo | undefined {
-        return this.prestamos.find(
+        return this.prestamos.buscar(
             prestamo =>
                 prestamo.usuario.id === usuario.id &&
                 prestamo.estaActivo()
@@ -67,7 +62,7 @@ export class RegistroPrestamos {
     public buscarPrimerPrestamoActivoPorBibliotecario(
         idBibliotecario: number
     ): Prestamo | undefined {
-        return this.prestamos.find(
+        return this.prestamos.buscar(
             prestamo =>
                 prestamo.bibliotecario.id === idBibliotecario &&
                 prestamo.estaActivo()
@@ -76,7 +71,7 @@ export class RegistroPrestamos {
 
     public buscarPrimeraDevolucionConDanos():
         Prestamo | undefined {
-        return this.prestamos.find(
+        return this.prestamos.buscar(
             prestamo =>
                 prestamo.getDetalleDevolucion()
                     ?.presentaDanos() ?? false
@@ -87,7 +82,7 @@ export class RegistroPrestamos {
         idLibro: number,
         usuario: Usuario
     ): Prestamo | undefined {
-        return this.prestamos.find(
+        return this.prestamos.buscar(
             prestamo =>
                 prestamo.libro.id === idLibro &&
                 prestamo.usuario.id === usuario.id &&
@@ -96,19 +91,19 @@ export class RegistroPrestamos {
     }
 
     public obtenerPrestamosActivos(): Prestamo[] {
-        return this.prestamos.filter(
+        return this.prestamos.filtrar(
             prestamo => prestamo.estaActivo()
         );
     }
 
     public obtenerPrestamosFinalizados(): Prestamo[] {
-        return this.prestamos.filter(
+        return this.prestamos.filtrar(
             prestamo => !prestamo.estaActivo()
         );
     }
 
     public obtenerHistorialUsuario(usuario: Usuario): Prestamo[] {
-        return this.prestamos.filter(
+        return this.prestamos.filtrar(
             prestamo => prestamo.usuario.id === usuario.id
         );
     }
@@ -116,7 +111,7 @@ export class RegistroPrestamos {
     public obtenerPrestamosActivosPorUsuario(
         usuario: Usuario
     ): Prestamo[] {
-        return this.prestamos.filter(
+        return this.prestamos.filtrar(
             prestamo =>
                 prestamo.usuario.id === usuario.id &&
                 prestamo.estaActivo()
@@ -124,7 +119,7 @@ export class RegistroPrestamos {
     }
 
     public obtenerHistorialLibro(idLibro: number): Prestamo[] {
-        return this.prestamos.filter(
+        return this.prestamos.filtrar(
             prestamo => prestamo.libro.id === idLibro
         );
     }
@@ -132,14 +127,14 @@ export class RegistroPrestamos {
     public obtenerPrestamosPorBibliotecario(
         idBibliotecario: number
     ): Prestamo[] {
-        return this.prestamos.filter(
+        return this.prestamos.filtrar(
             prestamo =>
                 prestamo.bibliotecario.id === idBibliotecario
         );
     }
 
     public obtenerDevolucionesConDanos(): Prestamo[] {
-        return this.prestamos.filter(
+        return this.prestamos.filtrar(
             prestamo =>
                 prestamo.getDetalleDevolucion()
                     ?.presentaDanos() ?? false
@@ -165,7 +160,7 @@ export class RegistroPrestamos {
             return [];
         }
 
-        return this.prestamos.filter(prestamo => {
+        return this.prestamos.filtrar(prestamo => {
             const tiempoPrestamo =
                 prestamo.getFechaPrestamo().getTime();
 
@@ -175,9 +170,7 @@ export class RegistroPrestamos {
     }
 
     public obtenerIdsPrestamos(): number[] {
-        return this.prestamos.map(
-            prestamo => prestamo.id
-        );
+        return this.prestamos.obtenerIds();
     }
 
     public obtenerTitulosLibrosPrestados(): string[] {
@@ -187,7 +180,7 @@ export class RegistroPrestamos {
     }
 
     public obtenerResumenesTextuales(): string[] {
-        return this.prestamos.map(
+        return this.prestamos.transformar(
             prestamo => prestamo.obtenerResumen()
         );
     }
@@ -215,7 +208,7 @@ export class RegistroPrestamos {
     }
 
     public obtenerResumenesPrestamos(): ResumenPrestamoDTO[] {
-        return this.prestamos.map(
+        return this.prestamos.transformar(
             prestamo => this.convertirAResumen(prestamo)
         );
     }
@@ -282,43 +275,40 @@ export class RegistroPrestamos {
     }
 
     public existenPrestamosActivos(): boolean {
-        return this.prestamos.some(
+        return this.prestamos.buscar(
             prestamo => prestamo.estaActivo()
-        );
+        ) !== undefined;
     }
 
     public usuarioTienePrestamosActivos(
         usuario: Usuario
     ): boolean {
-        return this.prestamos.some(
+        return this.prestamos.buscar(
             prestamo =>
                 prestamo.usuario.id === usuario.id &&
                 prestamo.estaActivo()
-        );
+        ) !== undefined;
     }
 
     public libroTienePrestamoActivo(idLibro: number): boolean {
-        return this.prestamos.some(
+        return this.prestamos.buscar(
             prestamo =>
                 prestamo.libro.id === idLibro &&
                 prestamo.estaActivo()
-        );
+        ) !== undefined;
     }
 
     public existenDevolucionesConDanos(): boolean {
-        return this.prestamos.some(
+        return this.prestamos.buscar(
             prestamo =>
                 prestamo.getDetalleDevolucion()
                     ?.presentaDanos() ?? false
-        );
+        ) !== undefined;
     }
 
     public todosLosPrestamosEstanFinalizados(): boolean {
-        return this.prestamos.every(
-            prestamo => !prestamo.estaActivo()
-        );
+        return !this.existenPrestamosActivos();
     }
-
     public todosLosPrestamosFinalizadosSinDanos(): boolean {
         return this.obtenerPrestamosFinalizados().every(
             prestamo =>
@@ -328,7 +318,7 @@ export class RegistroPrestamos {
     }
 
     public todosLosPrestamosSonConsistentes(): boolean {
-        return this.prestamos.every(prestamo => {
+        return this.obtenerPrestamos().every(prestamo => {
             if (prestamo.estaActivo()) {
                 return !prestamo.libro.estaDisponible() &&
                     prestamo.usuario.consultarPrestamosActivos() > 0;
@@ -389,7 +379,7 @@ export class RegistroPrestamos {
 
     public contabilizarPrestamosPorLibro():
         Record<number, number> {
-        return this.prestamos.reduce<Record<number, number>>(
+        return this.obtenerPrestamos().reduce<Record<number, number>>(
             (acumulador, prestamo) => {
                 const idLibro = prestamo.libro.id;
 
@@ -426,7 +416,7 @@ export class RegistroPrestamos {
 
     public obtenerEstadisticasGenerales():
         EstadisticasPrestamosDTO {
-        const estadisticas = this.prestamos.reduce(
+        const estadisticas = this.obtenerPrestamos().reduce(
             (acumulador, prestamo) => {
                 acumulador.totalPrestamos++;
 
@@ -470,7 +460,7 @@ export class RegistroPrestamos {
     }
 
     public obtenerIdsLibrosUnicos(): number[] {
-        const ids = this.prestamos.map(
+        const ids = this.prestamos.transformar(
             prestamo => prestamo.libro.id
         );
 
@@ -478,7 +468,7 @@ export class RegistroPrestamos {
     }
 
     public obtenerIdsBibliotecariosUnicos(): number[] {
-        const ids = this.prestamos.map(
+        const ids = this.prestamos.transformar(
             prestamo => prestamo.bibliotecario.id
         );
 
@@ -488,7 +478,7 @@ export class RegistroPrestamos {
     public obtenerUsuariosUnicos(): Usuario[] {
         const usuarios = new Map<number, Usuario>();
 
-        for (const prestamo of this.prestamos) {
+        for (const prestamo of this.obtenerPrestamos()) {
             if (!usuarios.has(prestamo.usuario.id)) {
                 usuarios.set(
                     prestamo.usuario.id,
@@ -514,7 +504,7 @@ export class RegistroPrestamos {
             throw new Error("La fecha de referencia no es válida.");
         }
 
-        return this.prestamos.filter(
+        return this.obtenerPrestamos().filter(
             prestamo =>
                 prestamo.estaActivo() &&
                 prestamo.getFechaLimiteDevolucion().getTime() <
@@ -532,7 +522,7 @@ export class RegistroPrestamos {
             throw new Error("La fecha de referencia no es válida.");
         }
 
-        return this.prestamos.some(
+        return this.obtenerPrestamos().some(
             prestamo =>
                 prestamo.estaActivo() &&
                 prestamo.getFechaLimiteDevolucion().getTime() <

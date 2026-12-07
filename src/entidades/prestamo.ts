@@ -45,6 +45,17 @@ export class Prestamo implements Identificable, Descriptible {
             throw new Error("La fecha del préstamo debe ser válida.");
         }
 
+        const plazoDias = usuario.obtenerPlazoPrestamo();
+        const tarifaMultaDiaria = usuario.obtenerTarifaMultaDiaria();
+
+        if (!esEnteroPositivo(plazoDias)) {
+            throw new Error("El plazo del préstamo no es válido.");
+        }
+
+        if (!esEnteroNoNegativo(tarifaMultaDiaria)) {
+            throw new Error("La tarifa diaria de multa no es válida.");
+        }
+
         this.id = id;
         this.libro = libro;
         this.usuario = usuario;
@@ -52,10 +63,9 @@ export class Prestamo implements Identificable, Descriptible {
 
         this.fechaPrestamo = new Date(fechaPrestamo.getTime());
 
-        this.plazoDias = usuario.obtenerPlazoPrestamo();
+        this.plazoDias = plazoDias;
 
-        this.tarifaMultaDiaria =
-            usuario.obtenerTarifaMultaDiaria();
+        this.tarifaMultaDiaria = tarifaMultaDiaria;
 
         this.fechaLimiteDevolucion = new Date(
             this.fechaPrestamo.getTime() +
@@ -177,7 +187,7 @@ export class Prestamo implements Identificable, Descriptible {
             this.calcularDiasRetraso(fechaReferencia) *
             this.tarifaMultaDiaria;
 
-        if (!Number.isSafeInteger(monto)) {
+        if (!esEnteroNoNegativo(monto)) {
             throw new Error("El monto de la multa no es válido.");
         }
 

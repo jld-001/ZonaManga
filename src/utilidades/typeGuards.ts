@@ -104,11 +104,12 @@ export function esFechaValida(valor: unknown): valor is Date {
         !Number.isNaN(valor.getTime());
 }
 
+
 export function esTextoFechaValida(valor: unknown): boolean {
     return esTexto(valor) &&
+        esTextoNoVacio(valor) &&
         esFechaValida(new Date(valor));
 }
-
 export function esResumenPrestamoDTO(
     valor: unknown
 ): valor is ResumenPrestamoDTO {

@@ -10367,6 +10367,93 @@ console.log("===== FIN DE LAS PRUEBAS =====");
 
         console.assert(errorDetectado);
     }
-    
+    {
+        console.log("Pruebas 64.4.1 - Invariantes economicas");
+
+        const libro = new Libro(1, "1984", "George Orwell");
+        const bibliotecario = new Bibliotecario(1, "Roberto");
+        const fecha = new Date("2026-11-20T10:00:00Z");
+
+        function crearPolitica(
+            plazo: number,
+            tarifa: number
+        ): PoliticaPrestamo {
+            return {
+                obtenerMaxPrestamosActivos: () => 3,
+                obtenerPlazoPrestamo: () => plazo,
+                obtenerTarifaMultaDiaria: () => tarifa
+            };
+        }
+
+        function rechazaCondiciones(
+            plazo: number,
+            tarifa: number
+        ): boolean {
+            let plazoActual = 7;
+            let tarifaActual = 2000;
+
+            const politica: PoliticaPrestamo = {
+                obtenerMaxPrestamosActivos: () => 3,
+                obtenerPlazoPrestamo: () => plazoActual,
+                obtenerTarifaMultaDiaria: () => tarifaActual
+            };
+
+            const usuario = new Usuario(
+                1,
+                "Ana",
+                politica,
+                politica
+            );
+
+            plazoActual = plazo;
+            tarifaActual = tarifa;
+
+            try {
+                new Prestamo(
+                    1,
+                    libro,
+                    usuario,
+                    fecha,
+                    bibliotecario
+                );
+
+                return false;
+            } catch {
+                return true;
+            }
+        }
+        console.assert(rechazaCondiciones(-7, 2000));
+        console.assert(rechazaCondiciones(0, 2000));
+        console.assert(rechazaCondiciones(1.5, 2000));
+        console.assert(rechazaCondiciones(7, -2000));
+        console.assert(rechazaCondiciones(7, 2000.5));
+        console.assert(rechazaCondiciones(7, Infinity));
+
+        const politicaSinMulta = crearPolitica(7, 0);
+
+        const usuario = new Usuario(
+            2,
+            "Carlos",
+            politicaSinMulta,
+            politicaSinMulta
+        );
+
+        const prestamo = new Prestamo(
+            2,
+            libro,
+            usuario,
+            fecha,
+            bibliotecario
+        );
+
+        const fechaReferencia =
+            new Date("2026-12-01T10:00:00Z");
+
+        console.assert(prestamo.tarifaMultaDiaria === 0);
+        console.assert(prestamo.plazoDias === 7);
+        console.assert(prestamo.estaVencido(fechaReferencia));
+        console.assert(prestamo.calcularDiasRetraso(fechaReferencia) === 4);
+        console.assert(prestamo.calcularMultaRetraso(fechaReferencia) === 0);
+    }
 }
 

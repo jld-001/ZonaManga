@@ -99,12 +99,14 @@ export function esEstadoPrestamo(
         valor === "Finalizado";
 }
 
-export function esFechaValida(
-    valor: unknown
-): boolean {
+export function esFechaValida(valor: unknown): valor is Date {
+    return valor instanceof Date &&
+        !Number.isNaN(valor.getTime());
+}
+
+export function esTextoFechaValida(valor: unknown): boolean {
     return esTexto(valor) &&
-        valor.trim().length > 0 &&
-        Number.isFinite(Date.parse(valor));
+        esFechaValida(new Date(valor));
 }
 
 export function esResumenPrestamoDTO(
@@ -122,9 +124,9 @@ export function esResumenPrestamoDTO(
         "estado" in valor &&
         esEstadoPrestamo(valor.estado) &&
         "fechaPrestamo" in valor &&
-        esFechaValida(valor.fechaPrestamo) &&
+        esTextoFechaValida(valor.fechaPrestamo) &&
         "fechaLimiteDevolucion" in valor &&
-        esFechaValida(valor.fechaLimiteDevolucion) &&
+        esTextoFechaValida(valor.fechaLimiteDevolucion) &&
         "plazoDias" in valor &&
         esEnteroPositivo(valor.plazoDias) &&
         "tarifaMultaDiaria" in valor &&
@@ -154,3 +156,4 @@ export function filtrarPorTipo<T>(
 ): T[] {
     return elementos.filter(guardia);
 }
+

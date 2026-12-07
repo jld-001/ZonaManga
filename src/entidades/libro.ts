@@ -1,6 +1,7 @@
 
 import type { Identificable } from "../interfaces/identificable.js";
 import type { Descriptible } from "../interfaces/descriptible.js";
+import { esEnteroPositivo, esTextoNoVacio } from "../utilidades/typeGuards.js";
 
 export class Libro implements Identificable, Descriptible {
 
@@ -11,15 +12,15 @@ export class Libro implements Identificable, Descriptible {
         public readonly titulo: string,
         public readonly autor: string
     ) {
-        if (!Number.isSafeInteger(id) || id <= 0) {
+        if (!esEnteroPositivo(id)) {
             throw new Error("El ID debe ser un entero positivo.");
         }
 
-        if (titulo.trim().length === 0) {
+        if (!esTextoNoVacio(titulo)) {
             throw new Error("El título es obligatorio.");
         }
 
-        if (autor.trim().length === 0) {
+        if (!esTextoNoVacio(autor)) {
             throw new Error("El autor es obligatorio.");
         }
     }

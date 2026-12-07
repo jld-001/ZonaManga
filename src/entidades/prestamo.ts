@@ -8,6 +8,7 @@ import type { Descriptible } from "../interfaces/descriptible.js";
 
 import { DetalleDevolucion } from "./DetalleDevolucion.js";
 import type { EstadoLibro } from "./DetalleDevolucion.js";
+import { esEnteroPositivo, esFechaValida, esEnteroNoNegativo } from "../utilidades/typeGuards.js";
 
 export class Prestamo implements Identificable, Descriptible {
 
@@ -34,13 +35,12 @@ export class Prestamo implements Identificable, Descriptible {
         fechaPrestamo: Date,
         bibliotecario: Bibliotecario
     ) {
-        if (!Number.isSafeInteger(id) || id <= 0) {
+        if (!esEnteroPositivo(id)) {
             throw new Error("El ID debe ser un entero positivo.");
         }
 
         if (
-            !(fechaPrestamo instanceof Date) ||
-            Number.isNaN(fechaPrestamo.getTime())
+            !esFechaValida(fechaPrestamo)
         ) {
             throw new Error("La fecha del préstamo debe ser válida.");
         }
@@ -62,7 +62,7 @@ export class Prestamo implements Identificable, Descriptible {
             this.plazoDias * Prestamo.milisegundosPorDia
         );
 
-        if (Number.isNaN(this.fechaLimiteDevolucion.getTime())) {
+        if (!esFechaValida(this.fechaLimiteDevolucion)) {
             throw new Error("La fecha límite no es válida.");
         }
     }
@@ -91,8 +91,7 @@ export class Prestamo implements Identificable, Descriptible {
         }
 
         if (
-            !(fechaDevolucion instanceof Date) ||
-            Number.isNaN(fechaDevolucion.getTime())
+            !esFechaValida(fechaDevolucion)
         ) {
             return false;
         }
@@ -146,8 +145,7 @@ export class Prestamo implements Identificable, Descriptible {
             fechaReferencia;
 
         if (
-            !(fecha instanceof Date) ||
-            Number.isNaN(fecha.getTime()) ||
+            !esFechaValida(fecha) ||
             fecha.getTime() < this.fechaPrestamo.getTime()
         ) {
             throw new Error("La fecha de referencia no es válida.");

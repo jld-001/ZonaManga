@@ -1,6 +1,7 @@
 
 import type { Identificable } from "../interfaces/identificable.js";
 import type { Descriptible } from "../interfaces/descriptible.js";
+import { esEnteroPositivo, esTextoNoVacio } from "../utilidades/typeGuards.js";
 
 export abstract class Persona implements Identificable, Descriptible {
 
@@ -8,11 +9,11 @@ export abstract class Persona implements Identificable, Descriptible {
     public readonly nombre: string;
 
     constructor(id: number, nombre: string) {
-        if (!Number.isSafeInteger(id) || id <= 0) {
+        if (!esEnteroPositivo(id)) {
             throw new Error("El ID debe ser un entero positivo.");
         }
 
-        if (nombre.trim().length === 0) {
+        if (!esTextoNoVacio(nombre)) {
             throw new Error("El nombre es obligatorio.");
         }
 

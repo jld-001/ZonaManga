@@ -1,6 +1,7 @@
 
 import type { Identificable } from "../interfaces/identificable.js";
 import type { Activable } from "../interfaces/activable.js";
+import { esEnteroPositivo, esTextoNoVacio } from "../utilidades/typeGuards.js";
 
 export class Membresia implements Identificable, Activable {
 
@@ -15,15 +16,15 @@ export class Membresia implements Identificable, Activable {
         titular: string,
         mesesVigencia: number
     ) {
-        if (!Number.isSafeInteger(id) || id <= 0) {
+        if (!esEnteroPositivo(id)) {
             throw new Error("El ID debe ser un entero positivo.");
         }
 
-        if (titular.trim().length === 0) {
+        if (!esTextoNoVacio(titular)) {
             throw new Error("El nombre del titular es obligatorio.");
         }
 
-        if (!Membresia.esCantidadMesesValida(mesesVigencia)) {
+        if (!esEnteroPositivo(mesesVigencia)) {
             throw new Error("La vigencia inicial debe ser un entero positivo.");
         }
 

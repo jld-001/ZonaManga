@@ -14,6 +14,8 @@ import type { EstadisticasPrestamosDTO } from
 
 import { RegistroGenerico } from "../colecciones/registroGenerico.js";
 
+import { esFechaValida } from "../utilidades/typeGuards.js";
+
 export class RegistroPrestamos {
 
     private readonly prestamos = new RegistroGenerico<Prestamo>();
@@ -145,7 +147,7 @@ export class RegistroPrestamos {
         inicio: Date,
         fin: Date
     ): Prestamo[] {
-        if (!(inicio instanceof Date) || !(fin instanceof Date)) {
+        if (!esFechaValida(inicio) || !esFechaValida(fin)) {
             return [];
         }
 
@@ -153,8 +155,6 @@ export class RegistroPrestamos {
         const tiempoFin = fin.getTime();
 
         if (
-            Number.isNaN(tiempoInicio) ||
-            Number.isNaN(tiempoFin) ||
             tiempoInicio > tiempoFin
         ) {
             return [];
@@ -497,37 +497,25 @@ export class RegistroPrestamos {
     public obtenerPrestamosVencidos(
         fechaReferencia: Date = new Date()
     ): Prestamo[] {
-        if (
-            !(fechaReferencia instanceof Date) ||
-            Number.isNaN(fechaReferencia.getTime())
-        ) {
-            throw new Error("La fecha de referencia no es válida.");
-        }
+        this.validarFechaReferencia(fechaReferencia);
 
-        return this.obtenerPrestamos().filter(
+        return this.prestamos.filtrar(
             prestamo =>
-                prestamo.estaActivo() &&
-                prestamo.getFechaLimiteDevolucion().getTime() <
-                fechaReferencia.getTime()
+                this.cumpleCriterioVencimiento(prestamo, fechaReferencia)
         );
     }
 
     public existenPrestamosVencidos(
         fechaReferencia: Date = new Date()
     ): boolean {
-        if (
-            !(fechaReferencia instanceof Date) ||
-            Number.isNaN(fechaReferencia.getTime())
-        ) {
-            throw new Error("La fecha de referencia no es válida.");
-        }
+        this.validarFechaReferencia(fechaReferencia);
 
-        return this.obtenerPrestamos().some(
-            prestamo =>
-                prestamo.estaActivo() &&
-                prestamo.getFechaLimiteDevolucion().getTime() <
-                fechaReferencia.getTime()
-        );
+        return this.prestamos.buscar(
+            prestamo => this.cumpleCriterioVencimiento(
+                prestamo,
+                fechaReferencia
+            )
+        ) !== undefined;
     }
 
     public obtenerResumenesPrestamosVencidos(
@@ -535,5 +523,22 @@ export class RegistroPrestamos {
     ): ResumenPrestamoDTO[] {
         return this.obtenerPrestamosVencidos(fechaReferencia)
             .map(prestamo => this.convertirAResumen(prestamo));
+    }
+
+    private cumpleCriterioVencimiento(
+        prestamo: Prestamo,
+        fechaReferencia: Date
+    ): boolean {
+        return (
+            prestamo.getFechaPrestamo().getTime() <=
+            fechaReferencia.getTime() &&
+            prestamo.estaVencido(fechaReferencia)
+        );
+    }
+
+    private validarFechaReferencia(fechaReferencia: Date): void {
+        if (!esFechaValida(fechaReferencia)) {
+            throw new Error("La fecha de referencia no es válida.");
+        }
     }
 }

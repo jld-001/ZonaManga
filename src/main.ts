@@ -124,6 +124,8 @@ import type { ConsultableSaldo } from "./interfaces/consultableSaldo.js";
 import type { ConsultablePago } from "./interfaces/consultablePago.js";
 import type { Abonable } from "./interfaces/abonable.js";
 
+import type { RegistrableLibro } from "./interfaces/registrableLibro.js";
+import { RepositorioLibrosMemoria } from "./repositorios/repositorioLibrosMemoria.js";
 const politicaRegularPredeterminada = new PoliticaRegular();
 
 const politicaMiembroPredeterminada = new PoliticaMiembro();
@@ -10005,6 +10007,134 @@ console.log("===== FIN DE LAS PRUEBAS =====");
 
         console.log("Compatibilidad conservada");
         console.log("===== FIN EJERCICIO 62 =====");
+
+        {
+            console.log("\n===== EJERCICIO 63 =====");
+
+            const biblioteca = new Biblioteca(63, "Biblioteca DIP");
+
+            const repositorio = new RepositorioLibrosMemoria();
+
+            const datos = {
+                id: 1,
+                titulo: "Clean Architecture",
+                autor: "Robert Martin"
+            };
+
+            const registros: RegistrableLibro[] = [
+                biblioteca,
+                repositorio
+            ];
+
+            for (const registro of registros) {
+                const resultado =
+                    ServicioImportacion.importarLibro(registro, datos);
+
+                console.assert(resultado.exito);
+                console.assert(registro.existeLibro(1));
+
+                if (resultado.exito) {
+                    console.assert(resultado.datos instanceof Libro);
+                    console.assert(resultado.datos.estaDisponible());
+
+                    console.log(
+                        "Libro importado:",
+                        resultado.datos.titulo
+                    );
+                }
+
+                const duplicado =
+                    ServicioImportacion.importarLibro(registro, datos);
+
+                console.assert(
+                    !duplicado.exito &&
+                    duplicado.error === "LIBRO_DUPLICADO"
+                );
+
+                const invalido =
+                    ServicioImportacion.importarLibro(registro, null);
+
+                console.assert(
+                    !invalido.exito &&
+                    invalido.error === "ESTRUCTURA_INVALIDA"
+                );
+            }
+
+            console.assert(biblioteca.consultarCantidadLibros() === 1);
+            console.assert(repositorio.consultarCantidadLibros() === 1);
+
+            const json = JSON.stringify({
+                id: 2,
+                titulo: "Refactoring",
+                autor: "Martin Fowler"
+            });
+
+            const importacionJson =
+                ServicioImportacion.importarLibroDesdeJson(
+                    repositorio,
+                    json
+                );
+
+            console.assert(importacionJson.exito);
+
+            console.assert(
+                repositorio.consultarCantidadLibros() === 2
+            );
+
+            console.assert(
+                repositorio.buscarLibroPorId(2)?.titulo === "Refactoring"
+            );
+
+            console.assert(!biblioteca.existeLibro(2));
+
+            console.assert(
+                repositorio.buscarLibroPorId(999) === undefined
+            );
+
+            console.assert(
+                !repositorio.registrarLibro(
+                    new Libro(1, "Otro libro", "Otro autor")
+                )
+            );
+
+            console.assert(
+                repositorio.buscarLibroPorId(1)?.titulo ===
+                "Clean Architecture"
+            );
+
+            const registroConFallo: RegistrableLibro = {
+                existeLibro: () => false,
+                registrarLibro: () => false
+            };
+
+            const resultadoFallido =
+                ServicioImportacion.importarLibro(
+                    registroConFallo,
+                    datos
+                );
+
+            console.assert(
+                !resultadoFallido.exito &&
+                resultadoFallido.error === "ERROR_REGISTRO"
+            );
+
+            if (!resultadoFallido.exito) {
+                console.log("Error simulado:", resultadoFallido.error);
+            }
+
+            console.log(
+                "Libros en biblioteca:",
+                biblioteca.consultarCantidadLibros()
+            );
+
+            console.log(
+                "Libros en repositorio:",
+                repositorio.consultarCantidadLibros()
+            );
+
+            console.log("Compatibilidad conservada");
+            console.log("===== FIN EJERCICIO 63 =====");
+        }
     }
 }
 

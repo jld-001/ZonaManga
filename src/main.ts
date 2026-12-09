@@ -8,7 +8,7 @@ import { Prestamo } from "./entidades/prestamo.js";
 import { DetalleDevolucion } from "./entidades/detalleDevolucion.js";
 import { RegistroPrestamos } from "./entidades/registroPrestamos.js";
 import { prestarLibro } from "./servicios/funcionesPrestamos.js";
-import { Biblioteca } from "./entidades/biblioteca.js";
+import { Biblioteca } from "./servicios/biblioteca.js";
 import { RegistroUsuarios } from
     "./entidades/registroUsuarios.js";
 

@@ -1,16 +1,16 @@
 
-import { Catalogo } from "./catalogo.js";
-import { RegistroPrestamos } from "./registroPrestamos.js";
-import { RegistroUsuarios } from "./registroUsuarios.js";
-import { RegistroBibliotecarios } from "./registroBibliotecarios.js";
+import { Catalogo } from "../entidades/catalogo.js";
+import { RegistroPrestamos } from "../entidades/registroPrestamos.js";
+import { RegistroUsuarios } from "../entidades/registroUsuarios.js";
+import { RegistroBibliotecarios } from "../entidades/registroBibliotecarios.js";
 
-import type { Libro } from "./libro.js";
-import type { Usuario } from "./usuario.js";
-import type { Bibliotecario } from "./bibliotecario.js";
-import type { Prestamo } from "./prestamo.js";
-import type { Membresia } from "./membresia.js";
-import type { Multa } from "./multa.js";
-import type { EstadoLibro } from "./detalleDevolucion.js";
+import type { Libro } from "../entidades/libro.js";
+import type { Usuario } from "../entidades/usuario.js";
+import type { Bibliotecario } from "../entidades/bibliotecario.js";
+import type { Prestamo } from "../entidades/prestamo.js";
+import type { Membresia } from "../entidades/membresia.js";
+import type { Multa } from "../entidades/multa.js";
+import type { EstadoLibro } from "../entidades/detalleDevolucion.js";
 
 import type { ResumenPrestamoDTO } from
     "../dto/resumenPrestamo.js";
@@ -24,7 +24,7 @@ import type { ReporteDevolucionDTO } from
 import {
     crearPrestamo,
     finalizarPrestamo
-} from "../servicios/funcionesPrestamos.js";
+} from "./funcionesPrestamos.js";
 
 import type {
     ResultadoRealizacionPrestamo

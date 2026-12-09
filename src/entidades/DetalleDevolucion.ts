@@ -1,3 +1,5 @@
+import { esFechaValida, esEstadoLibro } from "../utilidades/typeGuards.js";
+
 export type EstadoLibro = "Bueno" | "Deteriorado" | "Dañado";
 
 export class DetalleDevolucion {
@@ -12,13 +14,12 @@ export class DetalleDevolucion {
         observaciones: string = ""
     ) {
         if (
-            !(fechaDevolucion instanceof Date) ||
-            Number.isNaN(fechaDevolucion.getTime())
+            !esFechaValida(fechaDevolucion)
         ) {
             throw new Error("La fecha de devolución debe ser válida.");
         }
 
-        if (!DetalleDevolucion.esEstadoValido(estadoLibro)) {
+        if (!esEstadoLibro(estadoLibro)) {
             throw new Error("El estado físico del libro no es válido.");
         }
 
@@ -46,11 +47,5 @@ export class DetalleDevolucion {
 
     public obtenerResumen(): string {
         return `Estado: ${this.estadoLibro} | Observaciones: ${this.observaciones || "Sin observaciones"}`;
-    }
-
-    private static esEstadoValido(estado: EstadoLibro): boolean {
-        return estado === "Bueno" ||
-            estado === "Deteriorado" ||
-            estado === "Dañado";
     }
 }

@@ -8,6 +8,8 @@ import type { RegistroPrestamos } from "../entidades/registroPrestamos.js";
 import { Prestamo } from "../entidades/prestamo.js";
 import { Multa } from "../entidades/multa.js";
 
+import { esEnteroPositivo } from "../utilidades/typeGuards.js";
+
 export function prestarLibro(
     libro: Libro,
     usuario: Usuario
@@ -40,7 +42,7 @@ export function crearPrestamo(
     registro: RegistroPrestamos,
     fechaPrestamo: Date = new Date()
 ): Prestamo | null {
-    if (!Number.isSafeInteger(id) || id <= 0) {
+    if (!esEnteroPositivo(id)) {
         return null;
     }
 

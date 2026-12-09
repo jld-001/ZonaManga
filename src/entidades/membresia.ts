@@ -1,4 +1,3 @@
-
 import type { Identificable } from "../interfaces/identificable.js";
 import type { Activable } from "../interfaces/activable.js";
 import { esEnteroPositivo, esTextoNoVacio } from "../utilidades/typeGuards.js";
@@ -70,23 +69,19 @@ export class Membresia implements Identificable, Activable {
             return false;
         }
 
-        if (!Membresia.esCantidadMesesValida(mesesAdicionales)) {
+        if (!esEnteroPositivo(mesesAdicionales)) {
             return false;
         }
 
         const nuevaVigencia =
             this.mesesVigencia + mesesAdicionales;
 
-        if (!Membresia.esCantidadMesesValida(nuevaVigencia)) {
+        if (!esEnteroPositivo(nuevaVigencia)) {
             return false;
         }
 
         this.mesesVigencia = nuevaVigencia;
 
         return true;
-    }
-
-    private static esCantidadMesesValida(meses: number): boolean {
-        return Number.isSafeInteger(meses) && meses > 0;
     }
 }

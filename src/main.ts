@@ -10478,4 +10478,42 @@ console.log("===== FIN DE LAS PRUEBAS =====");
 
         console.assert(errorDetectado);
     }
+    {
+        console.log("Pruebas 64.4.3 - Membresía y plazo extendido");
+
+        const membresia = new Membresia(50, "Laura", 6);
+
+        console.assert(membresia.renovar(Number.MAX_SAFE_INTEGER) === false);
+        console.assert(membresia.getMesesVigencia() === 6);
+        console.assert(membresia.renovar(2) === true);
+        console.assert(membresia.getMesesVigencia() === 8);
+
+        const politicaDefectuosa: PoliticaPrestamo = {
+            obtenerMaxPrestamosActivos: () => 3,
+            obtenerPlazoPrestamo: () => -10,
+            obtenerTarifaMultaDiaria: () => 500
+        };
+
+        const extendida = new PoliticaPlazoExtendido(politicaDefectuosa, 3);
+
+        let errorDetectado = false;
+
+        try {
+            extendida.obtenerPlazoPrestamo();
+        } catch {
+            errorDetectado = true;
+        }
+
+        console.assert(errorDetectado);
+
+        errorDetectado = false;
+
+        try {
+            new PoliticaPlazoExtendido(politicaDefectuosa, 0);
+        } catch {
+            errorDetectado = true;
+        }
+
+        console.assert(errorDetectado);
+    }
 }

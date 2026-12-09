@@ -10455,5 +10455,27 @@ console.log("===== FIN DE LAS PRUEBAS =====");
         console.assert(prestamo.calcularDiasRetraso(fechaReferencia) === 4);
         console.assert(prestamo.calcularMultaRetraso(fechaReferencia) === 0);
     }
-}
+    {
+        console.log("Pruebas 64.4.2 - Libro");
 
+        const libro = new Libro(40, "  Dune  ", "  Frank Herbert  ");
+
+        console.assert(libro.id === 40);
+        console.assert(libro.titulo === "Dune");
+        console.assert(libro.autor === "Frank Herbert");
+        console.assert(
+            libro.obtenerDescripcion() ===
+            "ID: 40 | Título: Dune | Autor: Frank Herbert | Estado: Disponible"
+        );
+
+        let errorDetectado = false;
+
+        try {
+            new Libro(NaN, "Dune", "Frank Herbert");
+        } catch {
+            errorDetectado = true;
+        }
+
+        console.assert(errorDetectado);
+    }
+}

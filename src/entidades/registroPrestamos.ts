@@ -16,6 +16,11 @@ import { RegistroGenerico } from "../colecciones/registroGenerico.js";
 
 import { esFechaValida } from "../utilidades/typeGuards.js";
 
+import {
+    convertirPrestamoAResumen,
+    convertirPrestamoAReporteDevolucion
+} from "../dto/conversoresPrestamo.js";
+
 export class RegistroPrestamos {
 
     private readonly prestamos = new RegistroGenerico<Prestamo>();
@@ -185,38 +190,16 @@ export class RegistroPrestamos {
         );
     }
 
-    private convertirAResumen(
-        prestamo: Prestamo
-    ): ResumenPrestamoDTO {
-        return {
-            id: prestamo.id,
-            libro: prestamo.libro.titulo,
-            usuario: prestamo.usuario.nombre,
-            bibliotecario: prestamo.bibliotecario.nombre,
-            estado: prestamo.estaActivo()
-                ? "Activo"
-                : "Finalizado",
-            fechaPrestamo: prestamo
-                .getFechaPrestamo()
-                .toISOString(),
-            fechaLimiteDevolucion: prestamo
-                .getFechaLimiteDevolucion()
-                .toISOString(),
-            plazoDias: prestamo.plazoDias,
-            tarifaMultaDiaria: prestamo.tarifaMultaDiaria
-        };
-    }
-
     public obtenerResumenesPrestamos(): ResumenPrestamoDTO[] {
         return this.prestamos.transformar(
-            prestamo => this.convertirAResumen(prestamo)
+            prestamo => convertirPrestamoAResumen(prestamo)
         );
     }
 
     public obtenerResumenesPrestamosActivos():
         ResumenPrestamoDTO[] {
         return this.obtenerPrestamosActivos().map(
-            prestamo => this.convertirAResumen(prestamo)
+            prestamo => convertirPrestamoAResumen(prestamo)
         );
     }
 
@@ -224,45 +207,15 @@ export class RegistroPrestamos {
         usuario: Usuario
     ): ResumenPrestamoDTO[] {
         return this.obtenerHistorialUsuario(usuario).map(
-            prestamo => this.convertirAResumen(prestamo)
+            prestamo => convertirPrestamoAResumen(prestamo)
         );
-    }
-
-    private convertirAReporteDevolucion(
-        prestamo: Prestamo
-    ): ReporteDevolucionDTO {
-        const detalle = prestamo.getDetalleDevolucion();
-
-        const duracion = prestamo.calcularDuracionPrestamo();
-
-        if (detalle === null || duracion === null) {
-            throw new Error("El préstamo debe estar finalizado.");
-        }
-
-        return {
-            idPrestamo: prestamo.id,
-            libro: prestamo.libro.titulo,
-            usuario: prestamo.usuario.nombre,
-            fechaDevolucion: detalle
-                .getFechaDevolucion()
-                .toISOString(),
-            estadoLibro: detalle.estadoLibro,
-            observaciones: detalle.observaciones,
-            duracionDias: duracion,
-            presentaDanos: detalle.presentaDanos(),
-            fechaLimiteDevolucion: prestamo
-                .getFechaLimiteDevolucion()
-                .toISOString(),
-            diasRetraso: prestamo.calcularDiasRetraso(),
-            montoMulta: prestamo.calcularMultaRetraso()
-        };
     }
 
     public obtenerReportesDevoluciones():
         ReporteDevolucionDTO[] {
         return this.obtenerPrestamosFinalizados().map(
             prestamo =>
-                this.convertirAReporteDevolucion(prestamo)
+                convertirPrestamoAReporteDevolucion(prestamo)
         );
     }
 
@@ -270,7 +223,7 @@ export class RegistroPrestamos {
         ReporteDevolucionDTO[] {
         return this.obtenerDevolucionesConDanos().map(
             prestamo =>
-                this.convertirAReporteDevolucion(prestamo)
+                convertirPrestamoAReporteDevolucion(prestamo)
         );
     }
 
@@ -515,7 +468,7 @@ export class RegistroPrestamos {
         fechaReferencia: Date = new Date()
     ): ResumenPrestamoDTO[] {
         return this.obtenerPrestamosVencidos(fechaReferencia)
-            .map(prestamo => this.convertirAResumen(prestamo));
+            .map(prestamo => convertirPrestamoAResumen(prestamo));
     }
 
     private cumpleCriterioVencimiento(

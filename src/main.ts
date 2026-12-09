@@ -108,6 +108,11 @@ import type {
 
 import type { ResumenPrestamoDTO } from "./dto/resumenPrestamo.js";
 
+import {
+    convertirPrestamoAResumen,
+    convertirPrestamoAReporteDevolucion
+} from "./dto/conversoresPrestamo.js";
+
 import { ServicioImportacion } from "./servicios/servicioImportacion.js";
 import { procesarJson } from "./utilidades/procesarJson.js";
 
@@ -10536,5 +10541,37 @@ console.log("===== FIN DE LAS PRUEBAS =====");
         console.assert(
             mensajeError === "El nombre del catálogo es obligatorio."
         );
+    }
+    {
+        console.log("Pruebas 64.5 - Conversores de préstamos");
+
+        const politica = new PoliticaConfigurable();
+        const usuario = new Usuario(70, "Elena", politica, politica);
+        const bibliotecario = new Bibliotecario(71, "Mario");
+        const libro = new Libro(72, "Rayuela", "Julio Cortázar");
+        const fecha = new Date("2026-12-01T10:00:00.000Z");
+
+        const prestamo = new Prestamo(73, libro, usuario, fecha, bibliotecario);
+
+        const resumen = convertirPrestamoAResumen(prestamo);
+
+        console.assert(resumen.id === 73);
+        console.assert(resumen.libro === "Rayuela");
+        console.assert(resumen.usuario === "Elena");
+        console.assert(resumen.bibliotecario === "Mario");
+        console.assert(resumen.estado === "Activo");
+        console.assert(resumen.fechaPrestamo === "2026-12-01T10:00:00.000Z");
+
+        let mensajeError = "";
+
+        try {
+            convertirPrestamoAReporteDevolucion(prestamo);
+        } catch (error) {
+            if (error instanceof Error) {
+                mensajeError = error.message;
+            }
+        }
+
+        console.assert(mensajeError === "El préstamo debe estar finalizado.");
     }
 }

@@ -1,6 +1,6 @@
-
 import type { Libro } from "../entidades/libro.js";
 import { RegistroGenerico } from "../colecciones/registroGenerico.js";
+import { esTextoNoVacio } from "../utilidades/typeGuards.js";
 
 export class Catalogo {
 
@@ -11,9 +11,7 @@ export class Catalogo {
 
 
     constructor(nombre: string) {
-
-        if (nombre.trim().length === 0) {
-
+        if (!esTextoNoVacio(nombre)) {
             throw new Error(
                 "El nombre del catálogo es obligatorio."
             );

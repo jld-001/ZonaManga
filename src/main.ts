@@ -10516,4 +10516,25 @@ console.log("===== FIN DE LAS PRUEBAS =====");
 
         console.assert(errorDetectado);
     }
+    {
+        console.log("Pruebas 64.4.4 - Catálogo");
+
+        const catalogo = new Catalogo("  General  ");
+
+        console.assert(catalogo.nombre === "General");
+
+        let mensajeError = "";
+
+        try {
+            new Catalogo(undefined as unknown as string);
+        } catch (error) {
+            if (error instanceof Error) {
+                mensajeError = error.message;
+            }
+        }
+
+        console.assert(
+            mensajeError === "El nombre del catálogo es obligatorio."
+        );
+    }
 }

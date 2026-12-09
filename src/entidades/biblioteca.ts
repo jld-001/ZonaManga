@@ -1,8 +1,8 @@
 
 import { Catalogo } from "./catalogo.js";
-import { RegistroPrestamos } from "./registrarPrestamo.js";
-import { RegistroUsuarios } from "./registroUsuario.js";
-import { RegistroBibliotecarios } from "./registroBIbliotecario.js";
+import { RegistroPrestamos } from "./registroPrestamos.js";
+import { RegistroUsuarios } from "./registroUsuarios.js";
+import { RegistroBibliotecarios } from "./registroBibliotecarios.js";
 
 import type { Libro } from "./libro.js";
 import type { Usuario } from "./usuario.js";
@@ -10,7 +10,7 @@ import type { Bibliotecario } from "./bibliotecario.js";
 import type { Prestamo } from "./prestamo.js";
 import type { Membresia } from "./membresia.js";
 import type { Multa } from "./multa.js";
-import type { EstadoLibro } from "./DetalleDevolucion.js";
+import type { EstadoLibro } from "./detalleDevolucion.js";
 
 import type { ResumenPrestamoDTO } from
     "../dto/resumenPrestamo.js";
@@ -575,4 +575,3 @@ export class Biblioteca {
         return crearExito(prestamo);
     }
 }
-

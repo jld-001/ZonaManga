@@ -5,15 +5,15 @@ import { Multa } from "./entidades/multa.js";
 import { Catalogo } from "./entidades/catalogo.js";
 import { Bibliotecario } from "./entidades/bibliotecario.js";
 import { Prestamo } from "./entidades/prestamo.js";
-import { DetalleDevolucion } from "./entidades/DetalleDevolucion.js";
-import { RegistroPrestamos } from "./entidades/registrarPrestamo.js";
+import { DetalleDevolucion } from "./entidades/detalleDevolucion.js";
+import { RegistroPrestamos } from "./entidades/registroPrestamos.js";
 import { prestarLibro } from "./servicios/funcionesPrestamos.js";
 import { Biblioteca } from "./entidades/biblioteca.js";
 import { RegistroUsuarios } from
-    "./entidades/registroUsuario.js";
+    "./entidades/registroUsuarios.js";
 
 import { RegistroBibliotecarios } from
-    "./entidades/registroBIbliotecario.js";
+    "./entidades/registroBibliotecarios.js";
 
 
 

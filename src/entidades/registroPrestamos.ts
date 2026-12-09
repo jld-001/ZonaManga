@@ -1,7 +1,7 @@
 
 import type { Prestamo } from "../entidades/prestamo.js";
 import type { Usuario } from "../entidades/usuario.js";
-import type { EstadoLibro } from "../entidades/DetalleDevolucion.js";
+import type { EstadoLibro } from "../entidades/detalleDevolucion.js";
 
 import type { ResumenPrestamoDTO } from
     "../dto/resumenPrestamo.js";

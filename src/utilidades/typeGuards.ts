@@ -1,6 +1,6 @@
 
 import type { Identificable } from "../interfaces/identificable.js";
-import type { EstadoLibro } from "../entidades/DetalleDevolucion.js";
+import type { EstadoLibro } from "../entidades/detalleDevolucion.js";
 import type { EstadoPrestamo } from "../dto/reportesBiblioteca.js";
 import type { ResumenPrestamoDTO } from "../dto/resumenPrestamo.js";
 
@@ -157,4 +157,3 @@ export function filtrarPorTipo<T>(
 ): T[] {
     return elementos.filter(guardia);
 }
-

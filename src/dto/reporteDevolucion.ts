@@ -1,6 +1,6 @@
 
 import type { EstadoLibro } from
-    "../entidades/DetalleDevolucion.js";
+    "../entidades/detalleDevolucion.js";
 
 export interface ReporteDevolucionDTO {
 

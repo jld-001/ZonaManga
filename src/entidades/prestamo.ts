@@ -6,8 +6,8 @@ import type { Bibliotecario } from "./bibliotecario.js";
 import type { Identificable } from "../interfaces/identificable.js";
 import type { Descriptible } from "../interfaces/descriptible.js";
 
-import { DetalleDevolucion } from "./DetalleDevolucion.js";
-import type { EstadoLibro } from "./DetalleDevolucion.js";
+import { DetalleDevolucion } from "./detalleDevolucion.js";
+import type { EstadoLibro } from "./detalleDevolucion.js";
 import { esEnteroPositivo, esFechaValida, esEnteroNoNegativo } from "../utilidades/typeGuards.js";
 
 export class Prestamo implements Identificable, Descriptible {

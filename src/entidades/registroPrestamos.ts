@@ -344,14 +344,7 @@ export class RegistroPrestamos {
             return 0;
         }
 
-        const totalDias = finalizados.reduce(
-            (total, prestamo) =>
-                total +
-                (prestamo.calcularDuracionPrestamo() ?? 0),
-            0
-        );
-
-        return totalDias / finalizados.length;
+        return this.calcularTotalDiasPrestados() / finalizados.length;
     }
 
     public obtenerPrestamoDeMayorDuracion():

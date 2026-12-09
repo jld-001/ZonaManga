@@ -1,4 +1,3 @@
-
 export function obtenerPropiedad<T, K extends keyof T>(
     objeto: T,
     propiedad: K
@@ -7,42 +6,60 @@ export function obtenerPropiedad<T, K extends keyof T>(
 }
 
 export function obtenerValoresPropiedad<T, K extends keyof T>(
-    elementos: readonly T[],
+    elementos: Iterable<T>,
     propiedad: K
 ): T[K][] {
-    return elementos.map(
-        elemento => elemento[propiedad]
-    );
+    const resultados: T[K][] = [];
+
+    for (const elemento of elementos) {
+        resultados.push(elemento[propiedad]);
+    }
+
+    return resultados;
 }
 
 export function buscarPorPropiedad<T, K extends keyof T>(
-    elementos: readonly T[],
+    elementos: Iterable<T>,
     propiedad: K,
     valor: T[K]
 ): T | undefined {
-    return elementos.find(
-        elemento => elemento[propiedad] === valor
-    );
+    for (const elemento of elementos) {
+        if (elemento[propiedad] === valor) {
+            return elemento;
+        }
+    }
+
+    return undefined;
 }
 
 export function filtrarPorPropiedad<T, K extends keyof T>(
-    elementos: readonly T[],
+    elementos: Iterable<T>,
     propiedad: K,
     valor: T[K]
 ): T[] {
-    return elementos.filter(
-        elemento => elemento[propiedad] === valor
-    );
+    const resultados: T[] = [];
+
+    for (const elemento of elementos) {
+        if (elemento[propiedad] === valor) {
+            resultados.push(elemento);
+        }
+    }
+
+    return resultados;
 }
 
 export function existePorPropiedad<T, K extends keyof T>(
-    elementos: readonly T[],
+    elementos: Iterable<T>,
     propiedad: K,
     valor: T[K]
 ): boolean {
-    return elementos.some(
-        elemento => elemento[propiedad] === valor
-    );
+    for (const elemento of elementos) {
+        if (elemento[propiedad] === valor) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 export function compararPorPropiedad<T, K extends keyof T>(
@@ -55,12 +72,14 @@ export function compararPorPropiedad<T, K extends keyof T>(
 }
 
 export function obtenerValoresUnicos<T, K extends keyof T>(
-    elementos: readonly T[],
+    elementos: Iterable<T>,
     propiedad: K
 ): T[K][] {
-    return [
-        ...new Set(
-            obtenerValoresPropiedad(elementos, propiedad)
-        )
-    ];
+    const valoresUnicos = new Set<T[K]>();
+
+    for (const elemento of elementos) {
+        valoresUnicos.add(elemento[propiedad]);
+    }
+
+    return [...valoresUnicos];
 }

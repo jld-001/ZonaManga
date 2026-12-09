@@ -10574,4 +10574,55 @@ console.log("===== FIN DE LAS PRUEBAS =====");
 
         console.assert(mensajeError === "El préstamo debe estar finalizado.");
     }
+    {
+        console.log("Pruebas 64.6 - Biblioteca");
+
+        const biblioteca = new Biblioteca(80, "  Central  ");
+
+        console.assert(biblioteca.nombre === "Central");
+
+        let mensajeError = "";
+
+        try {
+            new Biblioteca(0, "Sin ID");
+        } catch (error) {
+            if (error instanceof Error) {
+                mensajeError = error.message;
+            }
+        }
+
+        console.assert(mensajeError === "El ID debe ser un entero positivo.");
+
+        mensajeError = "";
+
+        try {
+            new Biblioteca(81, 42 as unknown as string);
+        } catch (error) {
+            if (error instanceof Error) {
+                mensajeError = error.message;
+            }
+        }
+
+        console.assert(
+            mensajeError === "El nombre de la biblioteca es obligatorio."
+        );
+
+        const resultadoFechaInvalida = biblioteca.realizarPrestamoDetallado(
+            82, 83, 84, 85, new Date("fecha inválida")
+        );
+
+        console.assert(
+            !resultadoFechaInvalida.exito &&
+            resultadoFechaInvalida.error === "FECHA_INVALIDA"
+        );
+
+        const resultadoNoFecha = biblioteca.realizarPrestamoDetallado(
+            82, 83, 84, 85, "2026-12-01" as unknown as Date
+        );
+
+        console.assert(
+            !resultadoNoFecha.exito &&
+            resultadoNoFecha.error === "FECHA_INVALIDA"
+        );
+    }
 }

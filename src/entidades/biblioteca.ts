@@ -36,7 +36,9 @@ import {
 } from "../tipos/resultado.js";
 
 import {
-    esEnteroPositivo
+    esEnteroPositivo,
+    esFechaValida,
+    esTextoNoVacio
 } from "../utilidades/typeGuards.js";
 
 export class Biblioteca {
@@ -50,11 +52,11 @@ export class Biblioteca {
     private readonly registroBibliotecarios: RegistroBibliotecarios;
 
     constructor(id: number, nombre: string) {
-        if (!Number.isSafeInteger(id) || id <= 0) {
+        if (!esEnteroPositivo(id)) {
             throw new Error("El ID debe ser un entero positivo.");
         }
 
-        if (nombre.trim().length === 0) {
+        if (!esTextoNoVacio(nombre)) {
             throw new Error("El nombre de la biblioteca es obligatorio.");
         }
 
@@ -506,10 +508,7 @@ export class Biblioteca {
             return crearFallo("ID_INVALIDO");
         }
 
-        if (
-            !(fechaPrestamo instanceof Date) ||
-            !Number.isFinite(fechaPrestamo.getTime())
-        ) {
+        if (!esFechaValida(fechaPrestamo)) {
             return crearFallo("FECHA_INVALIDA");
         }
 

@@ -137,6 +137,7 @@ import type { ConsultablePago } from "./interfaces/consultablePago.js";
 import type { Abonable } from "./interfaces/abonable.js";
 
 import type { RegistrableLibro } from "./interfaces/registrableLibro.js";
+import type { RepositorioLibros } from "./interfaces/repositorioLibros.js";
 import { RepositorioLibrosMemoria } from "./repositorios/repositorioLibrosMemoria.js";
 import { esTextoFechaValida } from "./utilidades/typeGuards.js";
 
@@ -10795,6 +10796,37 @@ class PersonaPrueba extends Persona {
         console.assert(configurable.obtenerMaxPrestamosActivos() === regular.obtenerMaxPrestamosActivos());
         console.assert(configurable.obtenerPlazoPrestamo() === regular.obtenerPlazoPrestamo());
         console.assert(configurable.obtenerTarifaMultaDiaria() === regular.obtenerTarifaMultaDiaria());
+    }
+    {
+        console.log("Pruebas 67.1 - Repositorio de libros en memoria");
+
+        const repositorio: RepositorioLibros = new RepositorioLibrosMemoria();
+        const libro = new Libro(1, "Refactoring", "Martin Fowler");
+
+        console.assert(repositorio.consultarCantidadLibros() === 0);
+        console.assert(repositorio.registrarLibro(libro));
+        console.assert(!repositorio.registrarLibro(libro));
+        console.assert(repositorio.existeLibro(1));
+        console.assert(repositorio.buscarLibroPorId(1) === libro);
+        console.assert(repositorio.consultarCantidadLibros() === 1);
+
+        const libros = repositorio.obtenerLibros();
+
+        console.assert(libros.length === 1);
+        console.assert(libros[0] === libro);
+
+        libros.pop();
+
+        console.assert(repositorio.consultarCantidadLibros() === 1);
+
+        console.assert(!repositorio.registrarLibro({ id: 0 } as unknown as Libro));
+        console.assert(repositorio.consultarCantidadLibros() === 1);
+
+        console.assert(repositorio.eliminarLibro(1));
+        console.assert(!repositorio.eliminarLibro(1));
+        console.assert(!repositorio.existeLibro(1));
+        console.assert(repositorio.buscarLibroPorId(1) === undefined);
+        console.assert(repositorio.consultarCantidadLibros() === 0);
     }
 
     console.log("===== FIN DE LAS PRUEBAS =====");

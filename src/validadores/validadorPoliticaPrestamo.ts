@@ -1,16 +1,15 @@
 import type { PoliticaPrestamo } from "../interfaces/politicaPrestamos.js";
-
-import {
-    esEnteroPositivo,
-    esEnteroNoNegativo
-} from "../utilidades/typeGuards.js";
+import type { Resultado } from "../tipos/resultado.js";
 
 import {
     crearExito,
     crearFallo
 } from "../tipos/resultado.js";
 
-import type { Resultado } from "../tipos/resultado.js";
+import {
+    esEnteroPositivo,
+    esEnteroNoNegativo
+} from "../utilidades/typeGuards.js";
 
 export type ErrorContratoPolitica =
     "LIMITE_INVALIDO" |

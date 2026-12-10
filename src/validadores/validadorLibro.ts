@@ -1,4 +1,10 @@
 import type { DatosLibro } from "../dto/datoLibro.js";
+import type { Resultado } from "../tipos/resultado.js";
+
+import {
+    crearExito,
+    crearFallo
+} from "../tipos/resultado.js";
 
 import {
     esObjeto,
@@ -6,13 +12,6 @@ import {
     esTextoNoVacio,
     esEnteroPositivo
 } from "../utilidades/typeGuards.js";
-
-import {
-    crearExito,
-    crearFallo
-} from "../tipos/resultado.js";
-
-import type { Resultado } from "../tipos/resultado.js";
 
 export type ErrorValidacionLibro =
     "ESTRUCTURA_INVALIDA" |

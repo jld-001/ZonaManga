@@ -1,4 +1,5 @@
 import type { PoliticaPrestamo } from "../interfaces/politicaPrestamos.js";
+import { esEnteroPositivo } from "../utilidades/typeGuards.js";
 
 export class PoliticaPlazoExtendido implements PoliticaPrestamo {
 
@@ -7,8 +8,7 @@ export class PoliticaPlazoExtendido implements PoliticaPrestamo {
         private readonly diasAdicionales: number
     ) {
         if (
-            !Number.isSafeInteger(diasAdicionales) ||
-            diasAdicionales <= 0
+            !esEnteroPositivo(diasAdicionales)
         ) {
             throw new Error(
                 "Los días adicionales deben ser un entero positivo."
@@ -25,7 +25,7 @@ export class PoliticaPlazoExtendido implements PoliticaPrestamo {
             this.politicaBase.obtenerPlazoPrestamo() +
             this.diasAdicionales;
 
-        if (!Number.isSafeInteger(plazo)) {
+        if (!esEnteroPositivo(plazo)) {
             throw new Error("El plazo resultante no es válido.");
         }
 

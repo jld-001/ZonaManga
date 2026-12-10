@@ -8,6 +8,11 @@ import type {
     ConfiguracionPoliticaProtegida
 } from "../interfaces/configuracionPolitica.js";
 
+import {
+    esEnteroPositivo,
+    esEnteroNoNegativo
+} from "../utilidades/typeGuards.js";
+
 export class PoliticaConfigurable implements PoliticaPrestamo {
 
     private static readonly configuracionPredeterminada:
@@ -94,17 +99,8 @@ export class PoliticaConfigurable implements PoliticaPrestamo {
     private static esConfiguracionValida(
         configuracion: ConfiguracionPoliticaCompleta
     ): boolean {
-        return Number.isSafeInteger(
-            configuracion.maxPrestamosActivos
-        ) &&
-            configuracion.maxPrestamosActivos > 0 &&
-            Number.isSafeInteger(
-                configuracion.plazoPrestamo
-            ) &&
-            configuracion.plazoPrestamo > 0 &&
-            Number.isSafeInteger(
-                configuracion.tarifaMultaDiaria
-            ) &&
-            configuracion.tarifaMultaDiaria >= 0;
+        return esEnteroPositivo(configuracion.maxPrestamosActivos) &&
+            esEnteroPositivo(configuracion.plazoPrestamo) &&
+            esEnteroNoNegativo(configuracion.tarifaMultaDiaria);
     }
 }

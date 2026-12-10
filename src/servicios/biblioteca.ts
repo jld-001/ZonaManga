@@ -1,16 +1,11 @@
 
-import { Catalogo } from "./catalogo.js";
-import { RegistroPrestamos } from "./registrarPrestamo.js";
-import { RegistroUsuarios } from "./registroUsuario.js";
-import { RegistroBibliotecarios } from "./registroBIbliotecario.js";
-
-import type { Libro } from "./libro.js";
-import type { Usuario } from "./usuario.js";
-import type { Bibliotecario } from "./bibliotecario.js";
-import type { Prestamo } from "./prestamo.js";
-import type { Membresia } from "./membresia.js";
-import type { Multa } from "./multa.js";
-import type { EstadoLibro } from "./DetalleDevolucion.js";
+import type { Libro } from "../entidades/libro.js";
+import type { Usuario } from "../entidades/usuario.js";
+import type { Bibliotecario } from "../entidades/bibliotecario.js";
+import type { Prestamo } from "../entidades/prestamo.js";
+import type { Membresia } from "../entidades/membresia.js";
+import type { Multa } from "../entidades/multa.js";
+import type { EstadoLibro } from "../entidades/detalleDevolucion.js";
 
 import type { ResumenPrestamoDTO } from
     "../dto/resumenPrestamo.js";
@@ -21,14 +16,19 @@ import type { EstadisticasPrestamosDTO } from
 import type { ReporteDevolucionDTO } from
     "../dto/reporteDevolucion.js";
 
-import {
-    crearPrestamo,
-    finalizarPrestamo
-} from "../servicios/funcionesPrestamos.js";
-
 import type {
     ResultadoRealizacionPrestamo
 } from "../tipos/resultadoPrestamo.js";
+
+import { Catalogo } from "../entidades/catalogo.js";
+import { RegistroPrestamos } from "../entidades/registroPrestamos.js";
+import { RegistroUsuarios } from "../entidades/registroUsuarios.js";
+import { RegistroBibliotecarios } from "../entidades/registroBibliotecarios.js";
+
+import {
+    crearPrestamo,
+    finalizarPrestamo
+} from "./funcionesPrestamos.js";
 
 import {
     crearExito,
@@ -36,7 +36,9 @@ import {
 } from "../tipos/resultado.js";
 
 import {
-    esEnteroPositivo
+    esEnteroPositivo,
+    esFechaValida,
+    esTextoNoVacio
 } from "../utilidades/typeGuards.js";
 
 export class Biblioteca {
@@ -50,11 +52,11 @@ export class Biblioteca {
     private readonly registroBibliotecarios: RegistroBibliotecarios;
 
     constructor(id: number, nombre: string) {
-        if (!Number.isSafeInteger(id) || id <= 0) {
+        if (!esEnteroPositivo(id)) {
             throw new Error("El ID debe ser un entero positivo.");
         }
 
-        if (nombre.trim().length === 0) {
+        if (!esTextoNoVacio(nombre)) {
             throw new Error("El nombre de la biblioteca es obligatorio.");
         }
 
@@ -506,10 +508,7 @@ export class Biblioteca {
             return crearFallo("ID_INVALIDO");
         }
 
-        if (
-            !(fechaPrestamo instanceof Date) ||
-            !Number.isFinite(fechaPrestamo.getTime())
-        ) {
+        if (!esFechaValida(fechaPrestamo)) {
             return crearFallo("FECHA_INVALIDA");
         }
 
@@ -575,4 +574,3 @@ export class Biblioteca {
         return crearExito(prestamo);
     }
 }
-

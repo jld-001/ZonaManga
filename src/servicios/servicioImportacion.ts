@@ -1,23 +1,21 @@
 import type { RegistrableLibro } from "../interfaces/registrableLibro.js";
-import { Libro } from "../entidades/libro.js";
-
 import type { DatosLibro } from "../dto/datoLibro.js";
+import type { Resultado } from "../tipos/resultado.js";
+import type { ErrorJson } from "../utilidades/procesarJson.js";
+
+import type {
+    ErrorValidacionLibro
+} from "../validadores/validadorLibro.js";
+
+import { Libro } from "../entidades/libro.js";
 
 import {
     crearExito,
     crearFallo
 } from "../tipos/resultado.js";
 
-import type { Resultado } from "../tipos/resultado.js";
-
 import { procesarJson } from "../utilidades/procesarJson.js";
-import type { ErrorJson } from "../utilidades/procesarJson.js";
-
 import { validarDatosLibro } from "../validadores/validadorLibro.js";
-
-import type {
-    ErrorValidacionLibro
-} from "../validadores/validadorLibro.js";
 
 export type {
     ErrorValidacionLibro

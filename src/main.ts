@@ -5,15 +5,15 @@ import { Multa } from "./entidades/multa.js";
 import { Catalogo } from "./entidades/catalogo.js";
 import { Bibliotecario } from "./entidades/bibliotecario.js";
 import { Prestamo } from "./entidades/prestamo.js";
-import { DetalleDevolucion } from "./entidades/DetalleDevolucion.js";
-import { RegistroPrestamos } from "./entidades/registrarPrestamo.js";
+import { DetalleDevolucion } from "./entidades/detalleDevolucion.js";
+import { RegistroPrestamos } from "./entidades/registroPrestamos.js";
 import { prestarLibro } from "./servicios/funcionesPrestamos.js";
-import { Biblioteca } from "./entidades/biblioteca.js";
+import { Biblioteca } from "./servicios/biblioteca.js";
 import { RegistroUsuarios } from
-    "./entidades/registroUsuario.js";
+    "./entidades/registroUsuarios.js";
 
 import { RegistroBibliotecarios } from
-    "./entidades/registroBIbliotecario.js";
+    "./entidades/registroBibliotecarios.js";
 
 
 
@@ -108,6 +108,11 @@ import type {
 
 import type { ResumenPrestamoDTO } from "./dto/resumenPrestamo.js";
 
+import {
+    convertirPrestamoAResumen,
+    convertirPrestamoAReporteDevolucion
+} from "./dto/conversoresPrestamo.js";
+
 import { ServicioImportacion } from "./servicios/servicioImportacion.js";
 import { procesarJson } from "./utilidades/procesarJson.js";
 
@@ -126,6 +131,9 @@ import type { Abonable } from "./interfaces/abonable.js";
 
 import type { RegistrableLibro } from "./interfaces/registrableLibro.js";
 import { RepositorioLibrosMemoria } from "./repositorios/repositorioLibrosMemoria.js";
+import { esTextoFechaValida } from "./utilidades/typeGuards.js";
+
+
 const politicaRegularPredeterminada = new PoliticaRegular();
 
 const politicaMiembroPredeterminada = new PoliticaMiembro();
@@ -405,23 +413,18 @@ class PersonaPrueba extends Persona {
     const libro2 = new Libro(2, "Física", "Serway");
     const libro3 = new Libro(3, "Ficciones", "Jorge Luis Borges");
     const libro4 = new Libro(4, "Don Quijote", "Miguel de Cervantes");
+    const libro5 = new Libro(5, "El principito", "Antoine de Saint-Exupéry");
 
     const usuario1 = crearUsuario(1, "Ana");
     const usuario2 = crearUsuario(2, "Carlos");
-
-    // Préstamo exitoso.
 
     console.assert(prestarLibro(libro1, usuario1) === true);
 
     console.assert(libro1.estaDisponible() === false);
     console.assert(usuario1.consultarPrestamosActivos() === 1);
 
-    // Intentar prestar un libro no disponible.
-
     console.assert(prestarLibro(libro1, usuario2) === false);
     console.assert(usuario2.consultarPrestamosActivos() === 0);
-
-    // Usuario suspendido.
 
     usuario2.suspender();
 
@@ -429,16 +432,28 @@ class PersonaPrueba extends Persona {
     console.assert(libro2.estaDisponible() === true);
     console.assert(usuario2.consultarPrestamosActivos() === 0);
 
-    // Límite de préstamos.
+    usuario2.reactivar();
+
+    console.assert(!usuario2.estaSuspendido());
+    console.assert(usuario2.puedeSolicitarPrestamo());
 
     console.assert(prestarLibro(libro2, usuario2) === true);
     console.assert(prestarLibro(libro3, usuario2) === true);
+    console.assert(prestarLibro(libro4, usuario2) === true);
 
     console.assert(usuario2.consultarPrestamosActivos() === 3);
 
-    console.assert(prestarLibro(libro4, usuario2) === false);
+    const evaluacion = usuario2.evaluarSolicitudPrestamo();
 
-    console.assert(libro4.estaDisponible() === true);
+    console.assert(
+        !evaluacion.exito &&
+        evaluacion.error === "LIMITE_PRESTAMOS_ALCANZADO"
+    );
+
+    console.assert(libro5.estaDisponible());
+    console.assert(prestarLibro(libro5, usuario2) === false);
+
+    console.assert(libro5.estaDisponible() === true);
     console.assert(usuario2.consultarPrestamosActivos() === 3);
 
     console.log(
@@ -1342,8 +1357,6 @@ class PersonaPrueba extends Persona {
     });
 }
 
-console.log("===== FIN DE LAS PRUEBAS =====");
-
 
 // ==========================================
 // EJERCICIO 31 - BÚSQUEDAS AVANZADAS
@@ -1361,7 +1374,7 @@ console.log("===== FIN DE LAS PRUEBAS =====");
 
     const usuario1 = crearUsuario(1, "Ana");
     const usuario2 = crearUsuario(2, "Carlos");
-    const usuario3 = crearUsuario(1, "Ana");
+    const usuario3 = crearUsuario(3, "Ana");
 
     const bibliotecario1 = new Bibliotecario(1, "Roberto");
     const bibliotecario2 = new Bibliotecario(2, "Laura");
@@ -1682,7 +1695,7 @@ console.log("===== FIN DE LAS PRUEBAS =====");
 
     const usuario1 = crearUsuario(1, "Ana");
     const usuario2 = crearUsuario(2, "Carlos");
-    const usuario3 = crearUsuario(1, "Ana");
+    const usuario3 = crearUsuario(3, "Ana");
 
     const bibliotecario1 = new Bibliotecario(1, "Roberto");
     const bibliotecario2 = new Bibliotecario(2, "Laura");
@@ -2078,7 +2091,7 @@ console.log("===== FIN DE LAS PRUEBAS =====");
 
         const usuario1 = crearUsuario(1, "Ana");
         const usuario2 = crearUsuario(2, "Carlos");
-        const usuario3 = crearUsuario(1, "Ana");
+        const usuario3 = crearUsuario(3, "Ana");
 
         const bibliotecario1 = new Bibliotecario(1, "Roberto");
         const bibliotecario2 = new Bibliotecario(2, "Laura");
@@ -2454,7 +2467,7 @@ console.log("===== FIN DE LAS PRUEBAS =====");
 
         console.assert(
             registro.usuarioTienePrestamosActivos(
-                crearUsuario(1, "Ana")
+                crearUsuario(3, "Ana")
             ) === false
         );
 
@@ -3635,7 +3648,6 @@ console.log("===== FIN DE LAS PRUEBAS =====");
             biblioteca.obtenerEstadisticasPrestamos()
         );
 
-        console.log("===== FIN DE LAS PRUEBAS =====");
     }
 
 
@@ -8961,11 +8973,20 @@ console.log("===== FIN DE LAS PRUEBAS =====");
         console.log("===== VALIDACION DE FECHAS =====");
 
         console.assert(
-            esFechaValida("2026-12-01T10:00:00.000Z")
+            esTextoFechaValida("2026-12-01T10:00:00.000Z")
         );
 
-        console.assert(!esFechaValida("Fecha incorrecta"));
-        console.assert(!esFechaValida(""));
+        console.assert(!esTextoFechaValida("Fecha incorrecta"));
+        console.assert(!esTextoFechaValida(""));
+        console.assert(!esTextoFechaValida(null));
+        console.assert(!esTextoFechaValida(100));
+
+        console.assert(
+            esFechaValida(new Date("2026-12-01T10:00:00.000Z"))
+        );
+
+        console.assert(!esFechaValida(new Date("invalida")));
+        console.assert(!esFechaValida("2026-12-01T10:00:00.000Z"));
         console.assert(!esFechaValida(null));
         console.assert(!esFechaValida(100));
 
@@ -10136,5 +10157,487 @@ console.log("===== FIN DE LAS PRUEBAS =====");
             console.log("===== FIN EJERCICIO 63 =====");
         }
     }
-}
 
+    {
+        console.log("Pruebas 64.4.1 - Validaciones genéricas");
+
+        console.assert(esEnteroPositivo(1));
+        console.assert(!esEnteroPositivo(0));
+        console.assert(!esEnteroPositivo(-1));
+        console.assert(!esEnteroPositivo(1.5));
+        console.assert(!esEnteroPositivo(NaN));
+        console.assert(!esEnteroPositivo(Infinity));
+        console.assert(!esEnteroPositivo(Number.MAX_SAFE_INTEGER + 1));
+
+        console.assert(esEnteroNoNegativo(0));
+        console.assert(esEnteroNoNegativo(1));
+        console.assert(!esEnteroNoNegativo(-1));
+        console.assert(!esEnteroNoNegativo(1.5));
+
+        console.assert(esTextoNoVacio("Pedro"));
+        console.assert(!esTextoNoVacio(""));
+        console.assert(!esTextoNoVacio("   "));
+
+        console.assert(esFechaValida(new Date()));
+        console.assert(!esFechaValida(new Date("invalida")));
+        console.assert(!esFechaValida("2026-12-07"));
+        console.assert(!esFechaValida(null));
+    }
+    {
+        console.log("Pruebas 64.4.1 - Multas");
+
+        const multa = new Multa(1, 10000);
+
+        console.assert(!multa.abonar(0));
+        console.assert(!multa.abonar(-1000));
+        console.assert(!multa.abonar(1000.5));
+        console.assert(!multa.abonar(Infinity));
+        console.assert(!multa.abonar(15000));
+
+        console.assert(multa.getSaldo() === 10000);
+
+        console.assert(multa.abonar(4000));
+        console.assert(multa.getSaldo() === 6000);
+
+        console.assert(multa.abonar(6000));
+        console.assert(multa.estaPagada());
+        console.assert(multa.getSaldo() === 0);
+
+        console.assert(!multa.abonar(1000));
+    }
+    {
+        console.log("Pruebas 64.4.1 - Políticas");
+
+        const politica = new PoliticaConfigurable();
+
+        console.assert(!politica.actualizarConfiguracion({
+            maxPrestamosActivos: 0
+        }));
+
+        console.assert(!politica.actualizarConfiguracion({
+            plazoPrestamo: 0
+        }));
+
+        console.assert(!politica.actualizarConfiguracion({
+            tarifaMultaDiaria: -1000
+        }));
+
+        console.assert(politica.obtenerMaxPrestamosActivos() === 3);
+        console.assert(politica.obtenerPlazoPrestamo() === 7);
+        console.assert(politica.obtenerTarifaMultaDiaria() === 2000);
+
+        console.assert(politica.actualizarConfiguracion({
+            tarifaMultaDiaria: 0
+        }));
+
+        console.assert(politica.obtenerTarifaMultaDiaria() === 0);
+
+        politica.restablecerConfiguracion();
+
+        console.assert(politica.obtenerTarifaMultaDiaria() === 2000);
+    }
+
+    {
+        console.log("Pruebas 64.4.1 - Vencimiento");
+
+        const libro = new Libro(1, "1984", "George Orwell");
+        const usuario = crearUsuario(1, "Ana");
+        const bibliotecario = new Bibliotecario(1, "Roberto");
+
+        const fechaPrestamo = new Date("2026-11-20T10:00:00Z");
+
+        const prestamo = new Prestamo(
+            1,
+            libro,
+            usuario,
+            fechaPrestamo,
+            bibliotecario
+        );
+
+        const fechaLimite = prestamo.getFechaLimiteDevolucion();
+
+        const fechaPosterior = new Date(
+            fechaLimite.getTime() + 1
+        );
+
+        const fechaAnterior = new Date(
+            fechaPrestamo.getTime() - 1
+        );
+
+        console.assert(!prestamo.estaVencido(fechaPrestamo));
+        console.assert(!prestamo.estaVencido(fechaLimite));
+        console.assert(prestamo.estaVencido(fechaPosterior));
+
+        console.assert(
+            prestamo.calcularDiasRetraso(fechaLimite) === 0
+        );
+
+        console.assert(
+            prestamo.calcularDiasRetraso(fechaPosterior) === 1
+        );
+
+        let errorDetectado = false;
+
+        try {
+            prestamo.estaVencido(fechaAnterior);
+        } catch {
+            errorDetectado = true;
+        }
+
+        console.assert(errorDetectado);
+
+        console.assert(
+            prestamo.finalizar(fechaPosterior, "Bueno")
+        );
+
+        console.assert(!prestamo.estaVencido(fechaPosterior));
+    }
+    {
+        console.log("Pruebas 64.4.1 - Consultas colectivas");
+
+        const registro = new RegistroPrestamos();
+        const usuario = crearUsuario(1, "Ana");
+        const bibliotecario = new Bibliotecario(1, "Roberto");
+
+        const prestamo1 = new Prestamo(
+            1,
+            new Libro(1, "1984", "George Orwell"),
+            usuario,
+            new Date("2026-11-01T10:00:00Z"),
+            bibliotecario
+        );
+
+        const prestamo2 = new Prestamo(
+            2,
+            new Libro(2, "El principito", "Antoine de Saint-Exupéry"),
+            usuario,
+            new Date("2026-11-15T10:00:00Z"),
+            bibliotecario
+        );
+
+        registro.registrarPrestamo(prestamo1);
+        registro.registrarPrestamo(prestamo2);
+
+        const fechaReferencia =
+            new Date("2026-11-10T10:00:00Z");
+
+        const vencidos =
+            registro.obtenerPrestamosVencidos(fechaReferencia);
+
+        console.assert(vencidos.length === 1);
+        console.assert(vencidos[0]?.id === 1);
+
+        console.assert(
+            registro.existenPrestamosVencidos(fechaReferencia)
+        );
+
+        console.assert(
+            !registro.existenPrestamosVencidos(
+                new Date("2026-10-01T10:00:00Z")
+            )
+        );
+
+        console.assert(
+            registro.obtenerPrestamosVencidos(
+                new Date("2026-10-01T10:00:00Z")
+            ).length === 0
+        );
+
+        const registroVacio = new RegistroPrestamos();
+
+        let errorDetectado = false;
+
+        try {
+            registroVacio.obtenerPrestamosVencidos(
+                new Date("invalida")
+            );
+        } catch {
+            errorDetectado = true;
+        }
+
+        console.assert(errorDetectado);
+
+        errorDetectado = false;
+
+        try {
+            registroVacio.existenPrestamosVencidos(
+                new Date("invalida")
+            );
+        } catch {
+            errorDetectado = true;
+        }
+
+        console.assert(errorDetectado);
+    }
+    {
+        console.log("Pruebas 64.4.1 - Invariantes economicas");
+
+        const libro = new Libro(1, "1984", "George Orwell");
+        const bibliotecario = new Bibliotecario(1, "Roberto");
+        const fecha = new Date("2026-11-20T10:00:00Z");
+
+        function crearPolitica(
+            plazo: number,
+            tarifa: number
+        ): PoliticaPrestamo {
+            return {
+                obtenerMaxPrestamosActivos: () => 3,
+                obtenerPlazoPrestamo: () => plazo,
+                obtenerTarifaMultaDiaria: () => tarifa
+            };
+        }
+
+        function rechazaCondiciones(
+            plazo: number,
+            tarifa: number
+        ): boolean {
+            let plazoActual = 7;
+            let tarifaActual = 2000;
+
+            const politica: PoliticaPrestamo = {
+                obtenerMaxPrestamosActivos: () => 3,
+                obtenerPlazoPrestamo: () => plazoActual,
+                obtenerTarifaMultaDiaria: () => tarifaActual
+            };
+
+            const usuario = new Usuario(
+                1,
+                "Ana",
+                politica,
+                politica
+            );
+
+            plazoActual = plazo;
+            tarifaActual = tarifa;
+
+            try {
+                new Prestamo(
+                    1,
+                    libro,
+                    usuario,
+                    fecha,
+                    bibliotecario
+                );
+
+                return false;
+            } catch {
+                return true;
+            }
+        }
+        console.assert(rechazaCondiciones(-7, 2000));
+        console.assert(rechazaCondiciones(0, 2000));
+        console.assert(rechazaCondiciones(1.5, 2000));
+        console.assert(rechazaCondiciones(7, -2000));
+        console.assert(rechazaCondiciones(7, 2000.5));
+        console.assert(rechazaCondiciones(7, Infinity));
+
+        const politicaSinMulta = crearPolitica(7, 0);
+
+        const usuario = new Usuario(
+            2,
+            "Carlos",
+            politicaSinMulta,
+            politicaSinMulta
+        );
+
+        const prestamo = new Prestamo(
+            2,
+            libro,
+            usuario,
+            fecha,
+            bibliotecario
+        );
+
+        const fechaReferencia =
+            new Date("2026-12-01T10:00:00Z");
+
+        console.assert(prestamo.tarifaMultaDiaria === 0);
+        console.assert(prestamo.plazoDias === 7);
+        console.assert(prestamo.estaVencido(fechaReferencia));
+        console.assert(prestamo.calcularDiasRetraso(fechaReferencia) === 4);
+        console.assert(prestamo.calcularMultaRetraso(fechaReferencia) === 0);
+    }
+    {
+        console.log("Pruebas 64.4.2 - Libro");
+
+        const libro = new Libro(40, "  Dune  ", "  Frank Herbert  ");
+
+        console.assert(libro.id === 40);
+        console.assert(libro.titulo === "Dune");
+        console.assert(libro.autor === "Frank Herbert");
+        console.assert(
+            libro.obtenerDescripcion() ===
+            "ID: 40 | Título: Dune | Autor: Frank Herbert | Estado: Disponible"
+        );
+
+        let errorDetectado = false;
+
+        try {
+            new Libro(NaN, "Dune", "Frank Herbert");
+        } catch {
+            errorDetectado = true;
+        }
+
+        console.assert(errorDetectado);
+    }
+    {
+        console.log("Pruebas 64.4.3 - Membresía y plazo extendido");
+
+        const membresia = new Membresia(50, "Laura", 6);
+
+        console.assert(membresia.renovar(Number.MAX_SAFE_INTEGER) === false);
+        console.assert(membresia.getMesesVigencia() === 6);
+        console.assert(membresia.renovar(2) === true);
+        console.assert(membresia.getMesesVigencia() === 8);
+
+        const politicaDefectuosa: PoliticaPrestamo = {
+            obtenerMaxPrestamosActivos: () => 3,
+            obtenerPlazoPrestamo: () => -10,
+            obtenerTarifaMultaDiaria: () => 500
+        };
+
+        const extendida = new PoliticaPlazoExtendido(politicaDefectuosa, 3);
+
+        let errorDetectado = false;
+
+        try {
+            extendida.obtenerPlazoPrestamo();
+        } catch {
+            errorDetectado = true;
+        }
+
+        console.assert(errorDetectado);
+
+        errorDetectado = false;
+
+        try {
+            new PoliticaPlazoExtendido(politicaDefectuosa, 0);
+        } catch {
+            errorDetectado = true;
+        }
+
+        console.assert(errorDetectado);
+    }
+    {
+        console.log("Pruebas 64.4.4 - Catálogo");
+
+        const catalogo = new Catalogo("  General  ");
+
+        console.assert(catalogo.nombre === "General");
+
+        let mensajeError = "";
+
+        try {
+            new Catalogo(undefined as unknown as string);
+        } catch (error) {
+            if (error instanceof Error) {
+                mensajeError = error.message;
+            }
+        }
+
+        console.assert(
+            mensajeError === "El nombre del catálogo es obligatorio."
+        );
+    }
+    {
+        console.log("Pruebas 64.5 - Conversores de préstamos");
+
+        const politica = new PoliticaConfigurable();
+        const usuario = new Usuario(70, "Elena", politica, politica);
+        const bibliotecario = new Bibliotecario(71, "Mario");
+        const libro = new Libro(72, "Rayuela", "Julio Cortázar");
+        const fecha = new Date("2026-12-01T10:00:00.000Z");
+
+        const prestamo = new Prestamo(73, libro, usuario, fecha, bibliotecario);
+
+        const resumen = convertirPrestamoAResumen(prestamo);
+
+        console.assert(resumen.id === 73);
+        console.assert(resumen.libro === "Rayuela");
+        console.assert(resumen.usuario === "Elena");
+        console.assert(resumen.bibliotecario === "Mario");
+        console.assert(resumen.estado === "Activo");
+        console.assert(resumen.fechaPrestamo === "2026-12-01T10:00:00.000Z");
+
+        let mensajeError = "";
+
+        try {
+            convertirPrestamoAReporteDevolucion(prestamo);
+        } catch (error) {
+            if (error instanceof Error) {
+                mensajeError = error.message;
+            }
+        }
+
+        console.assert(mensajeError === "El préstamo debe estar finalizado.");
+    }
+    {
+        console.log("Pruebas 64.6 - Biblioteca");
+
+        const biblioteca = new Biblioteca(80, "  Central  ");
+
+        console.assert(biblioteca.nombre === "Central");
+
+        let mensajeError = "";
+
+        try {
+            new Biblioteca(0, "Sin ID");
+        } catch (error) {
+            if (error instanceof Error) {
+                mensajeError = error.message;
+            }
+        }
+
+        console.assert(mensajeError === "El ID debe ser un entero positivo.");
+
+        mensajeError = "";
+
+        try {
+            new Biblioteca(81, 42 as unknown as string);
+        } catch (error) {
+            if (error instanceof Error) {
+                mensajeError = error.message;
+            }
+        }
+
+        console.assert(
+            mensajeError === "El nombre de la biblioteca es obligatorio."
+        );
+
+        const resultadoFechaInvalida = biblioteca.realizarPrestamoDetallado(
+            82, 83, 84, 85, new Date("fecha inválida")
+        );
+
+        console.assert(
+            !resultadoFechaInvalida.exito &&
+            resultadoFechaInvalida.error === "FECHA_INVALIDA"
+        );
+
+        const resultadoNoFecha = biblioteca.realizarPrestamoDetallado(
+            82, 83, 84, 85, "2026-12-01" as unknown as Date
+        );
+
+        console.assert(
+            !resultadoNoFecha.exito &&
+            resultadoNoFecha.error === "FECHA_INVALIDA"
+        );
+    }
+    {
+        console.log("Pruebas 64.7 - Membresía de usuario");
+
+        const politica = new PoliticaConfigurable();
+        const usuario = new Usuario(90, "Ana", politica, politica);
+        const membresia = new Membresia(90, "  Ana  ", 6);
+
+        console.assert(membresia.titular === "Ana");
+        console.assert(usuario.asignarMembresia(membresia) === true);
+
+        const otroUsuario = new Usuario(91, "Luis", politica, politica);
+
+
+        console.assert(otroUsuario.asignarMembresia(new Membresia(91, "Ana", 6)) === false);
+    }
+
+
+    console.log("===== FIN DE LAS PRUEBAS =====");
+}

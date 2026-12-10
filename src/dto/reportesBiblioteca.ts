@@ -1,7 +1,7 @@
 
 import type { ResumenPrestamoDTO } from "./resumenPrestamo.js";
 import type { ReporteDevolucionDTO } from "./reporteDevolucion.js";
-import type { EstadoLibro } from "../entidades/DetalleDevolucion.js";
+import type { EstadoLibro } from "../entidades/detalleDevolucion.js";
 
 export type ResumenPrestamoCompactoDTO = Pick<
     ResumenPrestamoDTO,

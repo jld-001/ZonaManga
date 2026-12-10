@@ -1,4 +1,3 @@
-
 import type { Identificable } from "../interfaces/identificable.js";
 
 import {
@@ -8,13 +7,14 @@ import {
     existePorPropiedad,
     obtenerValoresUnicos
 } from "../utilidades/funcionesPropiedades.js";
+import { esEnteroPositivo } from "../utilidades/typeGuards.js";
 
 export class RegistroGenerico<T extends Identificable> {
 
     private readonly elementos = new Map<number, T>();
 
     public registrar(elemento: T): boolean {
-        if (!this.esIdValido(elemento.id)) {
+        if (!esEnteroPositivo(elemento.id)) {
             return false;
         }
 
@@ -54,26 +54,46 @@ export class RegistroGenerico<T extends Identificable> {
     public buscar(
         condicion: (elemento: T) => boolean
     ): T | undefined {
-        return this.obtenerTodos().find(condicion);
+        for (const elemento of this.elementos.values()) {
+            if (condicion(elemento)) {
+                return elemento;
+            }
+        }
+
+        return undefined;
     }
 
     public filtrar(
         condicion: (elemento: T) => boolean
     ): T[] {
-        return this.obtenerTodos().filter(condicion);
+        const resultados: T[] = [];
+
+        for (const elemento of this.elementos.values()) {
+            if (condicion(elemento)) {
+                resultados.push(elemento);
+            }
+        }
+
+        return resultados;
     }
 
     public transformar<R>(
         transformacion: (elemento: T) => R
     ): R[] {
-        return this.obtenerTodos().map(transformacion);
+        const resultados: R[] = [];
+
+        for (const elemento of this.elementos.values()) {
+            resultados.push(transformacion(elemento));
+        }
+
+        return resultados;
     }
 
     public obtenerValores<K extends keyof T>(
         propiedad: K
     ): T[K][] {
         return obtenerValoresPropiedad(
-            this.obtenerTodos(),
+            this.elementos.values(),
             propiedad
         );
     }
@@ -83,7 +103,7 @@ export class RegistroGenerico<T extends Identificable> {
         valor: T[K]
     ): T | undefined {
         return buscarPorPropiedad(
-            this.obtenerTodos(),
+            this.elementos.values(),
             propiedad,
             valor
         );
@@ -94,7 +114,7 @@ export class RegistroGenerico<T extends Identificable> {
         valor: T[K]
     ): T[] {
         return filtrarPorPropiedad(
-            this.obtenerTodos(),
+            this.elementos.values(),
             propiedad,
             valor
         );
@@ -105,7 +125,7 @@ export class RegistroGenerico<T extends Identificable> {
         valor: T[K]
     ): boolean {
         return existePorPropiedad(
-            this.obtenerTodos(),
+            this.elementos.values(),
             propiedad,
             valor
         );
@@ -115,16 +135,12 @@ export class RegistroGenerico<T extends Identificable> {
         propiedad: K
     ): T[K][] {
         return obtenerValoresUnicos(
-            this.obtenerTodos(),
+            this.elementos.values(),
             propiedad
         );
     }
 
     public eliminar(id: number): boolean {
         return this.elementos.delete(id);
-    }
-
-    private esIdValido(id: number): boolean {
-        return Number.isSafeInteger(id) && id > 0;
     }
 }

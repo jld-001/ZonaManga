@@ -1,7 +1,7 @@
 
 import type { Identificable } from "../interfaces/identificable.js";
 import type { Pagable } from "../interfaces/pagable.js";
-
+import { esEnteroPositivo } from "../utilidades/typeGuards.js";
 export class Multa implements Identificable, Pagable {
 
     public readonly id: number;
@@ -10,11 +10,11 @@ export class Multa implements Identificable, Pagable {
     private saldoPendiente: number;
 
     constructor(id: number, valorInicial: number) {
-        if (!Number.isSafeInteger(id) || id <= 0) {
+        if (!esEnteroPositivo(id)) {
             throw new Error("El ID debe ser un entero positivo.");
         }
 
-        if (!Multa.esMontoValido(valorInicial)) {
+        if (!esEnteroPositivo(valorInicial)) {
             throw new Error("El valor inicial debe ser un entero positivo.");
         }
 
@@ -32,7 +32,7 @@ export class Multa implements Identificable, Pagable {
     }
 
     public abonar(monto: number): boolean {
-        if (!Multa.esMontoValido(monto)) {
+        if (!esEnteroPositivo(monto)) {
             return false;
         }
 
@@ -43,9 +43,5 @@ export class Multa implements Identificable, Pagable {
         this.saldoPendiente -= monto;
 
         return true;
-    }
-
-    private static esMontoValido(monto: number): boolean {
-        return Number.isSafeInteger(monto) && monto > 0;
     }
 }

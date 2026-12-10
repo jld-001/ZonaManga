@@ -2,11 +2,13 @@
 import type { Libro } from "../entidades/libro.js";
 import type { Usuario } from "../entidades/usuario.js";
 import type { Bibliotecario } from "../entidades/bibliotecario.js";
-import type { EstadoLibro } from "../entidades/DetalleDevolucion.js";
-import type { RegistroPrestamos } from "../entidades/registrarPrestamo.js";
+import type { EstadoLibro } from "../entidades/detalleDevolucion.js";
+import type { RegistroPrestamos } from "../entidades/registroPrestamos.js";
 
 import { Prestamo } from "../entidades/prestamo.js";
 import { Multa } from "../entidades/multa.js";
+
+import { esEnteroPositivo } from "../utilidades/typeGuards.js";
 
 export function prestarLibro(
     libro: Libro,
@@ -40,7 +42,7 @@ export function crearPrestamo(
     registro: RegistroPrestamos,
     fechaPrestamo: Date = new Date()
 ): Prestamo | null {
-    if (!Number.isSafeInteger(id) || id <= 0) {
+    if (!esEnteroPositivo(id)) {
         return null;
     }
 

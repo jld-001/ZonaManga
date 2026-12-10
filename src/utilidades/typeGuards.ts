@@ -1,8 +1,11 @@
 
 import type { Identificable } from "../interfaces/identificable.js";
-import type { EstadoLibro } from "../entidades/DetalleDevolucion.js";
-import type { EstadoPrestamo } from "../dto/reportesBiblioteca.js";
+import type { EstadoLibro } from "../tipos/estadoLibro.js";
+import type { EstadoPrestamo } from "../tipos/estadoPrestamo.js";
 import type { ResumenPrestamoDTO } from "../dto/resumenPrestamo.js";
+
+import { ESTADOS_LIBRO } from "../tipos/estadoLibro.js";
+import { ESTADOS_PRESTAMO } from "../tipos/estadoPrestamo.js";
 
 export type TypeGuard<T> =
     (valor: unknown) => valor is T;
@@ -87,26 +90,26 @@ export function tieneMetodosPagable(
 export function esEstadoLibro(
     valor: unknown
 ): valor is EstadoLibro {
-    return valor === "Bueno" ||
-        valor === "Deteriorado" ||
-        valor === "Dañado";
+    return ESTADOS_LIBRO.some((estado) => estado === valor);
 }
 
 export function esEstadoPrestamo(
     valor: unknown
 ): valor is EstadoPrestamo {
-    return valor === "Activo" ||
-        valor === "Finalizado";
+    return ESTADOS_PRESTAMO.some((estado) => estado === valor);
 }
 
-export function esFechaValida(
-    valor: unknown
-): boolean {
+export function esFechaValida(valor: unknown): valor is Date {
+    return valor instanceof Date &&
+        !Number.isNaN(valor.getTime());
+}
+
+
+export function esTextoFechaValida(valor: unknown): boolean {
     return esTexto(valor) &&
-        valor.trim().length > 0 &&
-        Number.isFinite(Date.parse(valor));
+        esTextoNoVacio(valor) &&
+        esFechaValida(new Date(valor));
 }
-
 export function esResumenPrestamoDTO(
     valor: unknown
 ): valor is ResumenPrestamoDTO {
@@ -122,9 +125,9 @@ export function esResumenPrestamoDTO(
         "estado" in valor &&
         esEstadoPrestamo(valor.estado) &&
         "fechaPrestamo" in valor &&
-        esFechaValida(valor.fechaPrestamo) &&
+        esTextoFechaValida(valor.fechaPrestamo) &&
         "fechaLimiteDevolucion" in valor &&
-        esFechaValida(valor.fechaLimiteDevolucion) &&
+        esTextoFechaValida(valor.fechaLimiteDevolucion) &&
         "plazoDias" in valor &&
         esEnteroPositivo(valor.plazoDias) &&
         "tarifaMultaDiaria" in valor &&

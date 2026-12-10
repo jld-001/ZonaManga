@@ -1,3 +1,4 @@
+import type { EstadoPrestamo } from "../tipos/estadoPrestamo.js";
 
 export interface ResumenPrestamoDTO {
 
@@ -5,7 +6,7 @@ export interface ResumenPrestamoDTO {
     readonly libro: string;
     readonly usuario: string;
     readonly bibliotecario: string;
-    readonly estado: "Activo" | "Finalizado";
+    readonly estado: EstadoPrestamo;
     readonly fechaPrestamo: string;
 
     readonly fechaLimiteDevolucion: string;

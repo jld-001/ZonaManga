@@ -1,6 +1,6 @@
 
-import { Persona } from "./persona.js";
 import type { Activable } from "../interfaces/activable.js";
+import { Persona } from "./persona.js";
 
 export class Bibliotecario extends Persona implements Activable {
 

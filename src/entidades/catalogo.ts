@@ -1,17 +1,17 @@
-
 import type { Libro } from "../entidades/libro.js";
+import { RegistroGenerico } from "../colecciones/registroGenerico.js";
+import { esTextoNoVacio } from "../utilidades/typeGuards.js";
 
 export class Catalogo {
 
     public readonly nombre: string;
 
-    private readonly libros = new Map<number, Libro>();
+    private readonly libros =
+        new RegistroGenerico<Libro>();
 
 
     constructor(nombre: string) {
-
-        if (nombre.trim().length === 0) {
-
+        if (!esTextoNoVacio(nombre)) {
             throw new Error(
                 "El nombre del catálogo es obligatorio."
             );
@@ -23,13 +23,7 @@ export class Catalogo {
 
     public agregarLibro(libro: Libro): boolean {
 
-        if (this.libros.has(libro.id)) {
-            return false;
-        }
-
-        this.libros.set(libro.id, libro);
-
-        return true;
+        return this.libros.registrar(libro);
     }
 
 
@@ -37,31 +31,31 @@ export class Catalogo {
         id: number
     ): Libro | undefined {
 
-        return this.libros.get(id);
+        return this.libros.buscarPorId(id);
     }
 
 
     public existeLibro(id: number): boolean {
 
-        return this.libros.has(id);
+        return this.libros.existe(id);
     }
 
 
     public consultarCantidadLibros(): number {
 
-        return this.libros.size;
+        return this.libros.consultarCantidad();
     }
 
 
     public obtenerLibros(): Libro[] {
 
-        return [...this.libros.values()];
+        return this.libros.obtenerTodos();
     }
 
 
     public obtenerLibrosDisponibles(): Libro[] {
 
-        return this.obtenerLibros().filter(
+        return this.libros.obtenerTodos().filter(
             libro => libro.estaDisponible()
         );
     }
@@ -79,22 +73,17 @@ export class Catalogo {
             return false;
         }
 
-        return this.libros.delete(id);
+        return this.libros.eliminar(id);
     }
 
 
     public obtenerIdsLibros(): number[] {
 
-        return [...this.libros.keys()];
+        return this.libros.obtenerIds();
     }
 
 
     public obtenerAutoresUnicos(): string[] {
-
-        const autores = this.obtenerLibros().map(
-            libro => libro.autor
-        );
-
-        return [...new Set(autores)];
+        return this.libros.obtenerValoresUnicos("autor");
     }
 }

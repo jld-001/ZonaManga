@@ -6,6 +6,7 @@ import type { Prestamo } from "../entidades/prestamo.js";
 import type { Membresia } from "../entidades/membresia.js";
 import type { Multa } from "../entidades/multa.js";
 import type { EstadoLibro } from "../entidades/detalleDevolucion.js";
+import type { RepositorioLibros } from "../interfaces/repositorioLibros.js";
 
 import type { ResumenPrestamoDTO } from
     "../dto/resumenPrestamo.js";
@@ -51,7 +52,11 @@ export class Biblioteca {
     private readonly registroUsuarios: RegistroUsuarios;
     private readonly registroBibliotecarios: RegistroBibliotecarios;
 
-    constructor(id: number, nombre: string) {
+    constructor(
+        id: number,
+        nombre: string,
+        repositorioLibros: RepositorioLibros
+    ) {
         if (!esEnteroPositivo(id)) {
             throw new Error("El ID debe ser un entero positivo.");
         }
@@ -64,7 +69,8 @@ export class Biblioteca {
         this.nombre = nombre.trim();
 
         this.catalogo = new Catalogo(
-            `Catálogo de ${this.nombre}`
+            `Catálogo de ${this.nombre}`,
+            repositorioLibros
         );
 
         this.registroPrestamos = new RegistroPrestamos();

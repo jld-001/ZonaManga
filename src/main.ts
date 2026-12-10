@@ -31,8 +31,8 @@ import type { Pagable } from "./interfaces/pagable.js";
 
 import { ServicioEntidades } from "./servicios/servicioEntidades.js";
 
-import { PoliticaRegular } from "./interfaces/politicaRegular.js";
-import { PoliticaMiembro } from "./interfaces/politicaMiembro.js";
+import { PoliticaRegular } from "./politicas/politicaRegular.js";
+import { PoliticaMiembro } from "./politicas/politicaMiembro.js";
 import type { PoliticaPrestamo } from "./interfaces/politicaPrestamos.js";
 
 import {

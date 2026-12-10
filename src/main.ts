@@ -10770,7 +10770,32 @@ class PersonaPrueba extends Persona {
 
         console.assert(mensajeId === "El ID debe ser un entero positivo.");
     }
+    {
+        console.log("Pruebas 66.1 - Configuración predeterminada regular");
 
+        const regular = new PoliticaRegular();
+        const configurable = new PoliticaConfigurable();
+
+        console.assert(configurable.obtenerMaxPrestamosActivos() === regular.obtenerMaxPrestamosActivos());
+        console.assert(configurable.obtenerPlazoPrestamo() === regular.obtenerPlazoPrestamo());
+        console.assert(configurable.obtenerTarifaMultaDiaria() === regular.obtenerTarifaMultaDiaria());
+
+        const parcial = new PoliticaConfigurable({ plazoPrestamo: 20 });
+
+        console.assert(parcial.obtenerPlazoPrestamo() === 20);
+        console.assert(parcial.obtenerMaxPrestamosActivos() === regular.obtenerMaxPrestamosActivos());
+        console.assert(parcial.obtenerTarifaMultaDiaria() === regular.obtenerTarifaMultaDiaria());
+
+        console.assert(configurable.actualizarConfiguracion({ plazoPrestamo: 20, tarifaMultaDiaria: 500 }));
+        console.assert(configurable.obtenerPlazoPrestamo() === 20);
+        console.assert(configurable.obtenerTarifaMultaDiaria() === 500);
+
+        configurable.restablecerConfiguracion();
+
+        console.assert(configurable.obtenerMaxPrestamosActivos() === regular.obtenerMaxPrestamosActivos());
+        console.assert(configurable.obtenerPlazoPrestamo() === regular.obtenerPlazoPrestamo());
+        console.assert(configurable.obtenerTarifaMultaDiaria() === regular.obtenerTarifaMultaDiaria());
+    }
 
     console.log("===== FIN DE LAS PRUEBAS =====");
 }

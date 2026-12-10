@@ -8,6 +8,8 @@ import type {
     ConfiguracionPoliticaProtegida
 } from "../interfaces/configuracionPolitica.js";
 
+import { PoliticaRegular } from "./politicaRegular.js";
+
 import {
     esEnteroPositivo,
     esEnteroNoNegativo
@@ -16,11 +18,10 @@ import {
 export class PoliticaConfigurable implements PoliticaPrestamo {
 
     private static readonly configuracionPredeterminada:
-        ConfiguracionPoliticaProtegida = Object.freeze({
-            maxPrestamosActivos: 3,
-            plazoPrestamo: 7,
-            tarifaMultaDiaria: 2000
-        });
+        ConfiguracionPoliticaProtegida =
+        PoliticaConfigurable.extraerConfiguracion(
+            new PoliticaRegular()
+        );
 
     private configuracion: ConfiguracionPoliticaProtegida;
 
@@ -94,6 +95,16 @@ export class PoliticaConfigurable implements PoliticaPrestamo {
     public restablecerConfiguracion(): void {
         this.configuracion =
             PoliticaConfigurable.configuracionPredeterminada;
+    }
+
+    private static extraerConfiguracion(
+        politica: PoliticaPrestamo
+    ): ConfiguracionPoliticaProtegida {
+        return Object.freeze({
+            maxPrestamosActivos: politica.obtenerMaxPrestamosActivos(),
+            plazoPrestamo: politica.obtenerPlazoPrestamo(),
+            tarifaMultaDiaria: politica.obtenerTarifaMultaDiaria()
+        });
     }
 
     private static esConfiguracionValida(

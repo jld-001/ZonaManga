@@ -1,8 +1,10 @@
 
 import type { Identificable } from "../interfaces/identificable.js";
-import type { EstadoLibro } from "../entidades/detalleDevolucion.js";
+import type { EstadoLibro } from "../tipos/estadoLibro.js";
 import type { EstadoPrestamo } from "../dto/reportesBiblioteca.js";
 import type { ResumenPrestamoDTO } from "../dto/resumenPrestamo.js";
+
+import { ESTADOS_LIBRO } from "../tipos/estadoLibro.js";
 
 export type TypeGuard<T> =
     (valor: unknown) => valor is T;
@@ -87,9 +89,7 @@ export function tieneMetodosPagable(
 export function esEstadoLibro(
     valor: unknown
 ): valor is EstadoLibro {
-    return valor === "Bueno" ||
-        valor === "Deteriorado" ||
-        valor === "Dañado";
+    return ESTADOS_LIBRO.some((estado) => estado === valor);
 }
 
 export function esEstadoPrestamo(

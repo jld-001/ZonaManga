@@ -1,6 +1,7 @@
+import type { EstadoLibro } from "../tipos/estadoLibro.js";
 import { esFechaValida, esEstadoLibro } from "../utilidades/typeGuards.js";
 
-export type EstadoLibro = "Bueno" | "Deteriorado" | "Dañado";
+export type { EstadoLibro };
 
 export class DetalleDevolucion {
 

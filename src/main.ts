@@ -126,6 +126,8 @@ import { PoliticaPlazoExtendido } from "./politicas/politicaPlazoExtendido.js";
 import { crearPolitica } from "./politicas/fabricaPoliticas.js";
 import { TIPOS_POLITICA } from "./tipos/tipoPolitica.js";
 import type { TipoPolitica } from "./tipos/tipoPolitica.js";
+import { crearUsuarioPorPerfil } from "./servicios/fabricaUsuarios.js";
+import type { PerfilUsuario } from "./tipos/perfilUsuario.js";
 
 import { validarContratoPolitica } from "./validadores/validadorPoliticaPrestamo.js";
 
@@ -10708,6 +10710,65 @@ class PersonaPrueba extends Persona {
         console.assert(!esPerfilUsuario(3));
         console.assert(!esPerfilUsuario(null));
         console.assert(!esPerfilUsuario(undefined));
+    }
+    {
+        console.log("Pruebas 65.4 - Fábrica de usuarios");
+
+        const regular = crearUsuarioPorPerfil(100, "Ana", "Regular");
+        const estudiante = crearUsuarioPorPerfil(101, "Carlos", "Estudiante");
+        const investigador = crearUsuarioPorPerfil(102, "Laura", "Investigador");
+
+        console.assert(regular.obtenerMaxPrestamosActivos() === 3);
+        console.assert(regular.obtenerPlazoPrestamo() === 7);
+        console.assert(regular.obtenerTarifaMultaDiaria() === 2000);
+
+        console.assert(estudiante.obtenerMaxPrestamosActivos() === 5);
+        console.assert(estudiante.obtenerPlazoPrestamo() === 21);
+        console.assert(estudiante.obtenerTarifaMultaDiaria() === 1000);
+
+        console.assert(investigador.obtenerMaxPrestamosActivos() === 8);
+        console.assert(investigador.obtenerPlazoPrestamo() === 30);
+        console.assert(investigador.obtenerTarifaMultaDiaria() === 500);
+
+        console.assert(regular.asignarMembresia(new Membresia(100, "Ana", 6)));
+        console.assert(estudiante.asignarMembresia(new Membresia(101, "Carlos", 6)));
+        console.assert(investigador.asignarMembresia(new Membresia(102, "Laura", 6)));
+
+        console.assert(regular.obtenerMaxPrestamosActivos() === 3);
+        console.assert(regular.obtenerPlazoPrestamo() === 15);
+        console.assert(regular.obtenerTarifaMultaDiaria() === 1000);
+
+        console.assert(estudiante.obtenerMaxPrestamosActivos() === 5);
+        console.assert(estudiante.obtenerPlazoPrestamo() === 21);
+        console.assert(estudiante.obtenerTarifaMultaDiaria() === 1000);
+
+        console.assert(investigador.obtenerMaxPrestamosActivos() === 8);
+        console.assert(investigador.obtenerPlazoPrestamo() === 30);
+        console.assert(investigador.obtenerTarifaMultaDiaria() === 500);
+
+        let mensajePerfil = "";
+
+        try {
+            crearUsuarioPorPerfil(103, "Elena", "Miembro" as unknown as PerfilUsuario);
+        } catch (error: unknown) {
+            if (error instanceof Error) {
+                mensajePerfil = error.message;
+            }
+        }
+
+        console.assert(mensajePerfil === "Perfil de usuario desconocido: Miembro");
+
+        let mensajeId = "";
+
+        try {
+            crearUsuarioPorPerfil(0, "Elena", "Regular");
+        } catch (error: unknown) {
+            if (error instanceof Error) {
+                mensajeId = error.message;
+            }
+        }
+
+        console.assert(mensajeId === "El ID debe ser un entero positivo.");
     }
 
 

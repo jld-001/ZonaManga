@@ -1357,8 +1357,6 @@ class PersonaPrueba extends Persona {
     });
 }
 
-console.log("===== FIN DE LAS PRUEBAS =====");
-
 
 // ==========================================
 // EJERCICIO 31 - BÚSQUEDAS AVANZADAS
@@ -3650,7 +3648,6 @@ console.log("===== FIN DE LAS PRUEBAS =====");
             biblioteca.obtenerEstadisticasPrestamos()
         );
 
-        console.log("===== FIN DE LAS PRUEBAS =====");
     }
 
 
@@ -10637,6 +10634,10 @@ console.log("===== FIN DE LAS PRUEBAS =====");
 
         const otroUsuario = new Usuario(91, "Luis", politica, politica);
 
+
         console.assert(otroUsuario.asignarMembresia(new Membresia(91, "Ana", 6)) === false);
     }
+
+
+    console.log("===== FIN DE LAS PRUEBAS =====");
 }

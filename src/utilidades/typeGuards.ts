@@ -2,10 +2,14 @@
 import type { Identificable } from "../interfaces/identificable.js";
 import type { EstadoLibro } from "../tipos/estadoLibro.js";
 import type { EstadoPrestamo } from "../tipos/estadoPrestamo.js";
+import type { TipoPolitica } from "../tipos/tipoPolitica.js";
+import type { PerfilUsuario } from "../tipos/perfilUsuario.js";
 import type { ResumenPrestamoDTO } from "../dto/resumenPrestamo.js";
 
 import { ESTADOS_LIBRO } from "../tipos/estadoLibro.js";
 import { ESTADOS_PRESTAMO } from "../tipos/estadoPrestamo.js";
+import { TIPOS_POLITICA } from "../tipos/tipoPolitica.js";
+import { PERFILES_USUARIO } from "../tipos/perfilUsuario.js";
 
 export type TypeGuard<T> =
     (valor: unknown) => valor is T;
@@ -97,6 +101,18 @@ export function esEstadoPrestamo(
     valor: unknown
 ): valor is EstadoPrestamo {
     return ESTADOS_PRESTAMO.some((estado) => estado === valor);
+}
+
+export function esTipoPolitica(
+    valor: unknown
+): valor is TipoPolitica {
+    return TIPOS_POLITICA.some((tipo) => tipo === valor);
+}
+
+export function esPerfilUsuario(
+    valor: unknown
+): valor is PerfilUsuario {
+    return PERFILES_USUARIO.some((perfil) => perfil === valor);
 }
 
 export function esFechaValida(valor: unknown): valor is Date {

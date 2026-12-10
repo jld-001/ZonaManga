@@ -136,7 +136,7 @@ export class Usuario extends Persona {
             return false;
         }
 
-        if (membresia.titular.trim() !== this.nombre) {
+        if (membresia.titular !== this.nombre) {
             return false;
         }
 

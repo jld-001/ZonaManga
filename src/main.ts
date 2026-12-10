@@ -10625,4 +10625,18 @@ console.log("===== FIN DE LAS PRUEBAS =====");
             resultadoNoFecha.error === "FECHA_INVALIDA"
         );
     }
+    {
+        console.log("Pruebas 64.7 - Membresía de usuario");
+
+        const politica = new PoliticaConfigurable();
+        const usuario = new Usuario(90, "Ana", politica, politica);
+        const membresia = new Membresia(90, "  Ana  ", 6);
+
+        console.assert(membresia.titular === "Ana");
+        console.assert(usuario.asignarMembresia(membresia) === true);
+
+        const otroUsuario = new Usuario(91, "Luis", politica, politica);
+
+        console.assert(otroUsuario.asignarMembresia(new Membresia(91, "Ana", 6)) === false);
+    }
 }

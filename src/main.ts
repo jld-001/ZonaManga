@@ -96,6 +96,7 @@ import {
     tieneMetodosPagable,
     esEstadoLibro,
     esEstadoPrestamo,
+    esTipoPolitica,
     esFechaValida,
     esResumenPrestamoDTO,
     esArregloDe,
@@ -10636,6 +10637,22 @@ class PersonaPrueba extends Persona {
 
 
         console.assert(otroUsuario.asignarMembresia(new Membresia(91, "Ana", 6)) === false);
+    }
+    {
+        console.log("Pruebas 65.1 - Tipos de política");
+
+        console.assert(esTipoPolitica("Regular"));
+        console.assert(esTipoPolitica("Miembro"));
+        console.assert(esTipoPolitica("Estudiante"));
+        console.assert(esTipoPolitica("Investigador"));
+
+        console.assert(!esTipoPolitica("estudiante"));
+        console.assert(!esTipoPolitica(" Estudiante "));
+        console.assert(!esTipoPolitica("Configurable"));
+        console.assert(!esTipoPolitica(""));
+        console.assert(!esTipoPolitica(1));
+        console.assert(!esTipoPolitica(null));
+        console.assert(!esTipoPolitica(undefined));
     }
 
 

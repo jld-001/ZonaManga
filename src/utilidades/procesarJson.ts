@@ -1,9 +1,9 @@
+import type { Resultado } from "../tipos/resultado.js";
+
 import {
     crearExito,
     crearFallo
 } from "../tipos/resultado.js";
-
-import type { Resultado } from "../tipos/resultado.js";
 
 export type ErrorJson = "JSON_INVALIDO";
 

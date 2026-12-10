@@ -14,12 +14,12 @@ import type { EstadisticasPrestamosDTO } from
 
 import { RegistroGenerico } from "../colecciones/registroGenerico.js";
 
-import { esFechaValida } from "../utilidades/typeGuards.js";
-
 import {
     convertirPrestamoAResumen,
     convertirPrestamoAReporteDevolucion
 } from "../dto/conversoresPrestamo.js";
+
+import { esFechaValida } from "../utilidades/typeGuards.js";
 
 export class RegistroPrestamos {
 

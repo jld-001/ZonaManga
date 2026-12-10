@@ -1,9 +1,4 @@
 
-import { Catalogo } from "../entidades/catalogo.js";
-import { RegistroPrestamos } from "../entidades/registroPrestamos.js";
-import { RegistroUsuarios } from "../entidades/registroUsuarios.js";
-import { RegistroBibliotecarios } from "../entidades/registroBibliotecarios.js";
-
 import type { Libro } from "../entidades/libro.js";
 import type { Usuario } from "../entidades/usuario.js";
 import type { Bibliotecario } from "../entidades/bibliotecario.js";
@@ -21,14 +16,19 @@ import type { EstadisticasPrestamosDTO } from
 import type { ReporteDevolucionDTO } from
     "../dto/reporteDevolucion.js";
 
+import type {
+    ResultadoRealizacionPrestamo
+} from "../tipos/resultadoPrestamo.js";
+
+import { Catalogo } from "../entidades/catalogo.js";
+import { RegistroPrestamos } from "../entidades/registroPrestamos.js";
+import { RegistroUsuarios } from "../entidades/registroUsuarios.js";
+import { RegistroBibliotecarios } from "../entidades/registroBibliotecarios.js";
+
 import {
     crearPrestamo,
     finalizarPrestamo
 } from "./funcionesPrestamos.js";
-
-import type {
-    ResultadoRealizacionPrestamo
-} from "../tipos/resultadoPrestamo.js";
 
 import {
     crearExito,

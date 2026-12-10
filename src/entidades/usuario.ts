@@ -1,5 +1,4 @@
 
-import { Persona } from "./persona.js";
 import type { Membresia } from "./membresia.js";
 import type { Multa } from "./multa.js";
 import type { PoliticaPrestamo } from "../interfaces/politicaPrestamos.js";
@@ -7,6 +6,8 @@ import type { PoliticaPrestamo } from "../interfaces/politicaPrestamos.js";
 import type {
     ResultadoSolicitudPrestamo
 } from "../tipos/resultadoPrestamo.js";
+
+import { Persona } from "./persona.js";
 
 import {
     crearExito,

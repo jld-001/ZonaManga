@@ -7,13 +7,14 @@ import {
     existePorPropiedad,
     obtenerValoresUnicos
 } from "../utilidades/funcionesPropiedades.js";
+import { esEnteroPositivo } from "../utilidades/typeGuards.js";
 
 export class RegistroGenerico<T extends Identificable> {
 
     private readonly elementos = new Map<number, T>();
 
     public registrar(elemento: T): boolean {
-        if (!this.esIdValido(elemento.id)) {
+        if (!esEnteroPositivo(elemento.id)) {
             return false;
         }
 
@@ -141,9 +142,5 @@ export class RegistroGenerico<T extends Identificable> {
 
     public eliminar(id: number): boolean {
         return this.elementos.delete(id);
-    }
-
-    private esIdValido(id: number): boolean {
-        return Number.isSafeInteger(id) && id > 0;
     }
 }

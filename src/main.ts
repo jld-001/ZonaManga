@@ -122,6 +122,9 @@ import { validarDatosLibro } from "./validadores/validadorLibro.js";
 import { PoliticaEstudiante } from "./politicas/politicaEstudiante.js";
 import { PoliticaInvestigador } from "./politicas/politicaInvestigador.js";
 import { PoliticaPlazoExtendido } from "./politicas/politicaPlazoExtendido.js";
+import { crearPolitica } from "./politicas/fabricaPoliticas.js";
+import { TIPOS_POLITICA } from "./tipos/tipoPolitica.js";
+import type { TipoPolitica } from "./tipos/tipoPolitica.js";
 
 import { validarContratoPolitica } from "./validadores/validadorPoliticaPrestamo.js";
 
@@ -10653,6 +10656,42 @@ class PersonaPrueba extends Persona {
         console.assert(!esTipoPolitica(1));
         console.assert(!esTipoPolitica(null));
         console.assert(!esTipoPolitica(undefined));
+    }
+    {
+        console.log("Pruebas 65.2 - Fábrica de políticas");
+
+        console.assert(crearPolitica("Regular") instanceof PoliticaRegular);
+        console.assert(crearPolitica("Miembro") instanceof PoliticaMiembro);
+        console.assert(crearPolitica("Estudiante") instanceof PoliticaEstudiante);
+        console.assert(crearPolitica("Investigador") instanceof PoliticaInvestigador);
+
+        for (const tipo of TIPOS_POLITICA) {
+            console.assert(validarContratoPolitica(crearPolitica(tipo)).exito);
+        }
+
+        const tipoRecibido: unknown = JSON.parse('"Investigador"');
+
+        console.assert(esTipoPolitica(tipoRecibido));
+
+        if (esTipoPolitica(tipoRecibido)) {
+            const politica = crearPolitica(tipoRecibido);
+
+            console.assert(politica.obtenerMaxPrestamosActivos() === 8);
+            console.assert(politica.obtenerPlazoPrestamo() === 30);
+            console.assert(politica.obtenerTarifaMultaDiaria() === 500);
+        }
+
+        let mensajeError = "";
+
+        try {
+            crearPolitica("Docente" as unknown as TipoPolitica);
+        } catch (error: unknown) {
+            if (error instanceof Error) {
+                mensajeError = error.message;
+            }
+        }
+
+        console.assert(mensajeError === "Tipo de política desconocido: Docente");
     }
 
 

@@ -97,6 +97,7 @@ import {
     esEstadoLibro,
     esEstadoPrestamo,
     esTipoPolitica,
+    esPerfilUsuario,
     esFechaValida,
     esResumenPrestamoDTO,
     esArregloDe,
@@ -10692,6 +10693,21 @@ class PersonaPrueba extends Persona {
         }
 
         console.assert(mensajeError === "Tipo de política desconocido: Docente");
+    }
+    {
+        console.log("Pruebas 65.3 - Perfiles de usuario");
+
+        console.assert(esPerfilUsuario("Regular"));
+        console.assert(esPerfilUsuario("Estudiante"));
+        console.assert(esPerfilUsuario("Investigador"));
+
+        console.assert(!esPerfilUsuario("Miembro"));
+        console.assert(!esPerfilUsuario("investigador"));
+        console.assert(!esPerfilUsuario(" Regular "));
+        console.assert(!esPerfilUsuario(""));
+        console.assert(!esPerfilUsuario(3));
+        console.assert(!esPerfilUsuario(null));
+        console.assert(!esPerfilUsuario(undefined));
     }
 
 

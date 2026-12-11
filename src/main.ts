@@ -10857,6 +10857,77 @@ class PersonaPrueba extends Persona {
         console.assert(await primera.consultarCantidadLibros() === 1);
         console.assert(await segunda.consultarCantidadLibros() === 0);
     }
+    {
+        console.log("Pruebas 68.1 - Contratos asíncronos del repositorio de libros");
+
+        const repositorio = new RepositorioLibrosMemoria();
+        const cantidadPendiente = repositorio.consultarCantidadLibros();
+
+        console.assert(cantidadPendiente instanceof Promise);
+        console.assert(await cantidadPendiente === 0);
+
+        const biblioteca = crearBibliotecaEnMemoria(70, "Biblioteca Asíncrona");
+        const registroPendiente = biblioteca.registrarLibro(new Libro(1, "Refactoring", "Martin Fowler"));
+
+        console.assert(registroPendiente instanceof Promise);
+        console.assert(await registroPendiente);
+
+        const importacionPendiente = ServicioImportacion.importarLibro(repositorio, { id: 2, titulo: "Clean Code", autor: "Robert Martin" });
+
+        console.assert(importacionPendiente instanceof Promise);
+        console.assert((await importacionPendiente).exito);
+
+        const fallarConexion = async (): Promise<never> => {
+            throw new Error("Sin conexión con la base de datos");
+        };
+
+        const repositorioSinConexion: RepositorioLibros = {
+            existeLibro: fallarConexion,
+            registrarLibro: fallarConexion,
+            buscarLibroPorId: fallarConexion,
+            obtenerLibros: fallarConexion,
+            eliminarLibro: fallarConexion,
+            consultarCantidadLibros: fallarConexion
+        };
+
+        const bibliotecaSinConexion = new Biblioteca(71, "Biblioteca Sin Conexión", repositorioSinConexion);
+
+        let mensajeBusqueda = "";
+
+        try {
+            await bibliotecaSinConexion.buscarLibroPorId(1);
+        } catch (error) {
+            if (error instanceof Error) {
+                mensajeBusqueda = error.message;
+            }
+        }
+
+        console.assert(mensajeBusqueda === "Sin conexión con la base de datos");
+
+        let mensajePrestamo = "";
+
+        try {
+            await bibliotecaSinConexion.realizarPrestamoDetallado(1, 1, 1, 1);
+        } catch (error) {
+            if (error instanceof Error) {
+                mensajePrestamo = error.message;
+            }
+        }
+
+        console.assert(mensajePrestamo === "Sin conexión con la base de datos");
+
+        let mensajeImportacion = "";
+
+        try {
+            await ServicioImportacion.importarLibro(repositorioSinConexion, { id: 3, titulo: "Patterns", autor: "Martin Fowler" });
+        } catch (error) {
+            if (error instanceof Error) {
+                mensajeImportacion = error.message;
+            }
+        }
+
+        console.assert(mensajeImportacion === "Sin conexión con la base de datos");
+    }
 
     console.log("===== FIN DE LAS PRUEBAS =====");
 }

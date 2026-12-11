@@ -6,34 +6,34 @@ export class RepositorioLibrosMemoria implements RepositorioLibros {
 
     private readonly libros = new Map<number, Libro>();
 
-    public existeLibro(id: number): boolean {
+    public async existeLibro(id: number): Promise<boolean> {
         return this.libros.has(id);
     }
 
-    public registrarLibro(libro: Libro): boolean {
+    public async registrarLibro(libro: Libro): Promise<boolean> {
         if (!esEnteroPositivo(libro.id)) {
             return false;
         }
-        if (this.existeLibro(libro.id)) {
+        if (await this.existeLibro(libro.id)) {
             return false;
         }
         this.libros.set(libro.id, libro);
         return true;
     }
 
-    public buscarLibroPorId(id: number): Libro | undefined {
+    public async buscarLibroPorId(id: number): Promise<Libro | undefined> {
         return this.libros.get(id);
     }
 
-    public obtenerLibros(): Libro[] {
+    public async obtenerLibros(): Promise<Libro[]> {
         return [...this.libros.values()];
     }
 
-    public eliminarLibro(id: number): boolean {
+    public async eliminarLibro(id: number): Promise<boolean> {
         return this.libros.delete(id);
     }
 
-    public consultarCantidadLibros(): number {
+    public async consultarCantidadLibros(): Promise<number> {
         return this.libros.size;
     }
 

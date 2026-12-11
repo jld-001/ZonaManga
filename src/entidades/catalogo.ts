@@ -22,49 +22,51 @@ export class Catalogo {
     }
 
 
-    public agregarLibro(libro: Libro): boolean {
+    public async agregarLibro(libro: Libro): Promise<boolean> {
 
         return this.libros.registrarLibro(libro);
     }
 
 
-    public buscarLibroPorId(
+    public async buscarLibroPorId(
         id: number
-    ): Libro | undefined {
+    ): Promise<Libro | undefined> {
 
         return this.libros.buscarLibroPorId(id);
     }
 
 
-    public existeLibro(id: number): boolean {
+    public async existeLibro(id: number): Promise<boolean> {
 
         return this.libros.existeLibro(id);
     }
 
 
-    public consultarCantidadLibros(): number {
+    public async consultarCantidadLibros(): Promise<number> {
 
         return this.libros.consultarCantidadLibros();
     }
 
 
-    public obtenerLibros(): Libro[] {
+    public async obtenerLibros(): Promise<Libro[]> {
 
         return this.libros.obtenerLibros();
     }
 
 
-    public obtenerLibrosDisponibles(): Libro[] {
+    public async obtenerLibrosDisponibles(): Promise<Libro[]> {
 
-        return this.libros.obtenerLibros().filter(
+        const libros = await this.libros.obtenerLibros();
+
+        return libros.filter(
             libro => libro.estaDisponible()
         );
     }
 
 
-    public eliminarLibro(id: number): boolean {
+    public async eliminarLibro(id: number): Promise<boolean> {
 
-        const libro = this.buscarLibroPorId(id);
+        const libro = await this.buscarLibroPorId(id);
 
         if (libro === undefined) {
             return false;
@@ -78,17 +80,19 @@ export class Catalogo {
     }
 
 
-    public obtenerIdsLibros(): number[] {
+    public async obtenerIdsLibros(): Promise<number[]> {
 
-        return this.libros.obtenerLibros().map(
+        const libros = await this.libros.obtenerLibros();
+
+        return libros.map(
             libro => libro.id
         );
     }
 
 
-    public obtenerAutoresUnicos(): string[] {
+    public async obtenerAutoresUnicos(): Promise<string[]> {
         return obtenerValoresUnicos(
-            this.libros.obtenerLibros(),
+            await this.libros.obtenerLibros(),
             "autor"
         );
     }

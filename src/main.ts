@@ -9,6 +9,7 @@ import { DetalleDevolucion } from "./entidades/detalleDevolucion.js";
 import { RegistroPrestamos } from "./entidades/registroPrestamos.js";
 import { prestarLibro } from "./servicios/funcionesPrestamos.js";
 import { Biblioteca } from "./servicios/biblioteca.js";
+import { crearBibliotecaEnMemoria } from "./servicios/fabricaBiblioteca.js";
 import { RegistroUsuarios } from
     "./entidades/registroUsuarios.js";
 
@@ -137,6 +138,7 @@ import type { ConsultablePago } from "./interfaces/consultablePago.js";
 import type { Abonable } from "./interfaces/abonable.js";
 
 import type { RegistrableLibro } from "./interfaces/registrableLibro.js";
+import type { RepositorioLibros } from "./interfaces/repositorioLibros.js";
 import { RepositorioLibrosMemoria } from "./repositorios/repositorioLibrosMemoria.js";
 import { esTextoFechaValida } from "./utilidades/typeGuards.js";
 
@@ -766,7 +768,7 @@ class PersonaPrueba extends Persona {
 {
     console.log("===== CATÁLOGO =====");
 
-    const catalogo = new Catalogo("Catálogo principal");
+    const catalogo = new Catalogo("Catálogo principal", new RepositorioLibrosMemoria());
 
     const libroA = new Libro(10, "1984", "George Orwell");
     const libroB = new Libro(11, "Física", "Serway");
@@ -852,7 +854,7 @@ class PersonaPrueba extends Persona {
     let errorDetectado = false;
 
     try {
-        new Catalogo("   ");
+        new Catalogo("   ", new RepositorioLibrosMemoria());
     } catch {
         errorDetectado = true;
     }
@@ -2777,7 +2779,7 @@ class PersonaPrueba extends Persona {
     {
         console.log("===== CATÁLOGO CON MAP =====");
 
-        const catalogo = new Catalogo("Catálogo principal");
+        const catalogo = new Catalogo("Catálogo principal", new RepositorioLibrosMemoria());
 
         const libro1 = new Libro(1, "1984", "George Orwell");
 
@@ -3037,7 +3039,7 @@ class PersonaPrueba extends Persona {
 
         // Retirar un libro disponible conserva su historial.
 
-        const catalogo = new Catalogo("Catálogo de prueba");
+        const catalogo = new Catalogo("Catálogo de prueba", new RepositorioLibrosMemoria());
 
         const libroHistorico = new Libro(
             3, "Hamlet", "Shakespeare"
@@ -3121,7 +3123,7 @@ class PersonaPrueba extends Persona {
     {
         console.log("===== BIBLIOTECA =====");
 
-        const biblioteca = new Biblioteca(
+        const biblioteca = crearBibliotecaEnMemoria(
             1,
             "Biblioteca Central"
         );
@@ -3307,7 +3309,7 @@ class PersonaPrueba extends Persona {
 
         // Prueba 10: Bibliotecas independientes.
 
-        const biblioteca2 = new Biblioteca(
+        const biblioteca2 = crearBibliotecaEnMemoria(
             2,
             "Biblioteca Norte"
         );
@@ -3346,7 +3348,7 @@ class PersonaPrueba extends Persona {
         let errorDetectado = false;
 
         try {
-            new Biblioteca(-1, "Biblioteca inválida");
+            crearBibliotecaEnMemoria(-1, "Biblioteca inválida");
         } catch {
             errorDetectado = true;
         }
@@ -3356,7 +3358,7 @@ class PersonaPrueba extends Persona {
         errorDetectado = false;
 
         try {
-            new Biblioteca(1.5, "Biblioteca inválida");
+            crearBibliotecaEnMemoria(1.5, "Biblioteca inválida");
         } catch {
             errorDetectado = true;
         }
@@ -3366,7 +3368,7 @@ class PersonaPrueba extends Persona {
         errorDetectado = false;
 
         try {
-            new Biblioteca(3, "   ");
+            crearBibliotecaEnMemoria(3, "   ");
         } catch {
             errorDetectado = true;
         }
@@ -3418,7 +3420,7 @@ class PersonaPrueba extends Persona {
     {
         console.log("===== SISTEMA BIBLIOTECARIO =====");
 
-        const biblioteca = new Biblioteca(
+        const biblioteca = crearBibliotecaEnMemoria(
             1, "Biblioteca Central"
         );
 
@@ -3661,7 +3663,7 @@ class PersonaPrueba extends Persona {
     {
         console.log("===== EJERCICIO 41: DEVOLUCIONES =====");
 
-        const biblioteca = new Biblioteca(
+        const biblioteca = crearBibliotecaEnMemoria(
             1, "Biblioteca Central"
         );
 
@@ -3922,7 +3924,7 @@ class PersonaPrueba extends Persona {
             biblioteca.todosLosPrestamosEstanFinalizados() === false
         );
 
-        const biblioteca2 = new Biblioteca(
+        const biblioteca2 = crearBibliotecaEnMemoria(
             2, "Biblioteca Norte"
         );
 
@@ -3955,7 +3957,7 @@ class PersonaPrueba extends Persona {
     {
         console.log("===== EJERCICIO 42 =====");
 
-        const biblioteca = new Biblioteca(
+        const biblioteca = crearBibliotecaEnMemoria(
             1, "Biblioteca Central"
         );
 
@@ -4480,7 +4482,7 @@ class PersonaPrueba extends Persona {
 
         console.assert(usuario.puedeSolicitarPrestamo());
 
-        const biblioteca = new Biblioteca(
+        const biblioteca = crearBibliotecaEnMemoria(
             1, "Biblioteca Central"
         );
 
@@ -4690,7 +4692,7 @@ class PersonaPrueba extends Persona {
 
         console.assert(usuario.puedeSolicitarPrestamo());
 
-        const biblioteca = new Biblioteca(
+        const biblioteca = crearBibliotecaEnMemoria(
             1, "Biblioteca Central"
         );
 
@@ -4935,7 +4937,7 @@ class PersonaPrueba extends Persona {
 
         console.log("===== PRUEBA DE INTEGRACIÓN =====");
 
-        const biblioteca = new Biblioteca(
+        const biblioteca = crearBibliotecaEnMemoria(
             1, "Biblioteca Central"
         );
 
@@ -5016,7 +5018,7 @@ class PersonaPrueba extends Persona {
         const multa2 = new Multa(6, 4000);
         const multa3 = new Multa(7, 2000);
 
-        const biblioteca = new Biblioteca(
+        const biblioteca = crearBibliotecaEnMemoria(
             1, "Biblioteca Central"
         );
 
@@ -5457,7 +5459,7 @@ class PersonaPrueba extends Persona {
 
         console.log("===== PRUEBAS DE INTEGRACIÓN =====");
 
-        const biblioteca = new Biblioteca(
+        const biblioteca = crearBibliotecaEnMemoria(
             1, "Biblioteca Central"
         );
 
@@ -5854,7 +5856,7 @@ class PersonaPrueba extends Persona {
 
         console.log("===== PRUEBAS DE INTEGRACIÓN =====");
 
-        const biblioteca = new Biblioteca(
+        const biblioteca = crearBibliotecaEnMemoria(
             1, "Biblioteca Central"
         );
 
@@ -7149,7 +7151,7 @@ class PersonaPrueba extends Persona {
 
         console.log("===== PRUEBAS DE INTEGRACIÓN =====");
 
-        const biblioteca = new Biblioteca(
+        const biblioteca = crearBibliotecaEnMemoria(
             1, "Biblioteca Central"
         );
 
@@ -7965,7 +7967,7 @@ class PersonaPrueba extends Persona {
 
         console.log("===== PRUEBAS DE INTEGRACIÓN =====");
 
-        const biblioteca = new Biblioteca(
+        const biblioteca = crearBibliotecaEnMemoria(
             1,
             "Biblioteca Central"
         );
@@ -8145,7 +8147,7 @@ class PersonaPrueba extends Persona {
     {
         console.log("===== EJERCICIO 55: PICK, OMIT Y RECORD =====");
 
-        const biblioteca = new Biblioteca(
+        const biblioteca = crearBibliotecaEnMemoria(
             1, "Biblioteca Central"
         );
 
@@ -9247,7 +9249,7 @@ class PersonaPrueba extends Persona {
     {
         console.log("\n===== EJERCICIO 58 =====");
 
-        const biblioteca = new Biblioteca(
+        const biblioteca = crearBibliotecaEnMemoria(
             58,
             "Biblioteca de importación"
         );
@@ -9512,7 +9514,7 @@ class PersonaPrueba extends Persona {
 
         console.log("Compatibilidad conservada");
 
-        const biblioteca = new Biblioteca(
+        const biblioteca = crearBibliotecaEnMemoria(
             59,
             "Biblioteca SRP"
         );
@@ -10039,7 +10041,7 @@ class PersonaPrueba extends Persona {
         {
             console.log("\n===== EJERCICIO 63 =====");
 
-            const biblioteca = new Biblioteca(63, "Biblioteca DIP");
+            const biblioteca = crearBibliotecaEnMemoria(63, "Biblioteca DIP");
 
             const repositorio = new RepositorioLibrosMemoria();
 
@@ -10528,14 +10530,14 @@ class PersonaPrueba extends Persona {
     {
         console.log("Pruebas 64.4.4 - Catálogo");
 
-        const catalogo = new Catalogo("  General  ");
+        const catalogo = new Catalogo("  General  ", new RepositorioLibrosMemoria());
 
         console.assert(catalogo.nombre === "General");
 
         let mensajeError = "";
 
         try {
-            new Catalogo(undefined as unknown as string);
+            new Catalogo(undefined as unknown as string, new RepositorioLibrosMemoria());
         } catch (error) {
             if (error instanceof Error) {
                 mensajeError = error.message;
@@ -10581,14 +10583,14 @@ class PersonaPrueba extends Persona {
     {
         console.log("Pruebas 64.6 - Biblioteca");
 
-        const biblioteca = new Biblioteca(80, "  Central  ");
+        const biblioteca = crearBibliotecaEnMemoria(80, "  Central  ");
 
         console.assert(biblioteca.nombre === "Central");
 
         let mensajeError = "";
 
         try {
-            new Biblioteca(0, "Sin ID");
+            crearBibliotecaEnMemoria(0, "Sin ID");
         } catch (error) {
             if (error instanceof Error) {
                 mensajeError = error.message;
@@ -10600,7 +10602,7 @@ class PersonaPrueba extends Persona {
         mensajeError = "";
 
         try {
-            new Biblioteca(81, 42 as unknown as string);
+            crearBibliotecaEnMemoria(81, 42 as unknown as string);
         } catch (error) {
             if (error instanceof Error) {
                 mensajeError = error.message;
@@ -10795,6 +10797,65 @@ class PersonaPrueba extends Persona {
         console.assert(configurable.obtenerMaxPrestamosActivos() === regular.obtenerMaxPrestamosActivos());
         console.assert(configurable.obtenerPlazoPrestamo() === regular.obtenerPlazoPrestamo());
         console.assert(configurable.obtenerTarifaMultaDiaria() === regular.obtenerTarifaMultaDiaria());
+    }
+    {
+        console.log("Pruebas 67.1 - Repositorio de libros en memoria");
+
+        const repositorio: RepositorioLibros = new RepositorioLibrosMemoria();
+        const libro = new Libro(1, "Refactoring", "Martin Fowler");
+
+        console.assert(repositorio.consultarCantidadLibros() === 0);
+        console.assert(repositorio.registrarLibro(libro));
+        console.assert(!repositorio.registrarLibro(libro));
+        console.assert(repositorio.existeLibro(1));
+        console.assert(repositorio.buscarLibroPorId(1) === libro);
+        console.assert(repositorio.consultarCantidadLibros() === 1);
+
+        const libros = repositorio.obtenerLibros();
+
+        console.assert(libros.length === 1);
+        console.assert(libros[0] === libro);
+
+        libros.pop();
+
+        console.assert(repositorio.consultarCantidadLibros() === 1);
+
+        console.assert(!repositorio.registrarLibro({ id: 0 } as unknown as Libro));
+        console.assert(repositorio.consultarCantidadLibros() === 1);
+
+        console.assert(repositorio.eliminarLibro(1));
+        console.assert(!repositorio.eliminarLibro(1));
+        console.assert(!repositorio.existeLibro(1));
+        console.assert(repositorio.buscarLibroPorId(1) === undefined);
+        console.assert(repositorio.consultarCantidadLibros() === 0);
+    }
+    {
+        console.log("Pruebas 67.2 - Biblioteca con repositorio inyectado");
+
+        const repositorio = new RepositorioLibrosMemoria();
+        const biblioteca = new Biblioteca(67, "Biblioteca Repositorio", repositorio);
+        const libro = new Libro(1, "Domain-Driven Design", "Eric Evans");
+
+        console.assert(biblioteca.registrarLibro(libro));
+        console.assert(repositorio.buscarLibroPorId(1) === libro);
+
+        console.assert(repositorio.registrarLibro(new Libro(2, "Clean Code", "Robert Martin")));
+        console.assert(biblioteca.existeLibro(2));
+        console.assert(biblioteca.consultarCantidadLibros() === 2);
+
+        console.assert(libro.prestar());
+        console.assert(!biblioteca.retirarLibro(1));
+        console.assert(repositorio.existeLibro(1));
+
+        console.assert(biblioteca.retirarLibro(2));
+        console.assert(!repositorio.existeLibro(2));
+
+        const primera = crearBibliotecaEnMemoria(68, "Biblioteca Uno");
+        const segunda = crearBibliotecaEnMemoria(69, "Biblioteca Dos");
+
+        console.assert(primera.registrarLibro(new Libro(1, "Refactoring", "Martin Fowler")));
+        console.assert(primera.consultarCantidadLibros() === 1);
+        console.assert(segunda.consultarCantidadLibros() === 0);
     }
 
     console.log("===== FIN DE LAS PRUEBAS =====");

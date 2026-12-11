@@ -776,78 +776,78 @@ class PersonaPrueba extends Persona {
 
     // Estado inicial.
 
-    console.assert(catalogo.consultarCantidadLibros() === 0);
-    console.assert(catalogo.obtenerLibros().length === 0);
+    console.assert(await catalogo.consultarCantidadLibros() === 0);
+    console.assert((await catalogo.obtenerLibros()).length === 0);
 
     // Registrar libros.
 
-    console.assert(catalogo.agregarLibro(libroA) === true);
-    console.assert(catalogo.agregarLibro(libroB) === true);
+    console.assert(await catalogo.agregarLibro(libroA) === true);
+    console.assert(await catalogo.agregarLibro(libroB) === true);
 
-    console.assert(catalogo.consultarCantidadLibros() === 2);
+    console.assert(await catalogo.consultarCantidadLibros() === 2);
 
     // Rechazar duplicados.
 
-    console.assert(catalogo.agregarLibro(libroC) === false);
-    console.assert(catalogo.agregarLibro(libroA) === false);
+    console.assert(await catalogo.agregarLibro(libroC) === false);
+    console.assert(await catalogo.agregarLibro(libroA) === false);
 
-    console.assert(catalogo.consultarCantidadLibros() === 2);
+    console.assert(await catalogo.consultarCantidadLibros() === 2);
 
     // Buscar libros.
 
-    console.assert(catalogo.buscarLibroPorId(10) === libroA);
-    console.assert(catalogo.buscarLibroPorId(11) === libroB);
-    console.assert(catalogo.buscarLibroPorId(99) === undefined);
+    console.assert(await catalogo.buscarLibroPorId(10) === libroA);
+    console.assert(await catalogo.buscarLibroPorId(11) === libroB);
+    console.assert(await catalogo.buscarLibroPorId(99) === undefined);
 
     // Consultar todos los libros.
 
-    console.assert(catalogo.obtenerLibros().length === 2);
+    console.assert((await catalogo.obtenerLibros()).length === 2);
 
     // Consultar libros disponibles.
 
     console.assert(
-        catalogo.obtenerLibrosDisponibles().length === 2
+        (await catalogo.obtenerLibrosDisponibles()).length === 2
     );
 
     libroA.prestar();
 
     console.assert(
-        catalogo.obtenerLibrosDisponibles().length === 1
+        (await catalogo.obtenerLibrosDisponibles()).length === 1
     );
 
     console.assert(
-        catalogo.obtenerLibrosDisponibles()[0] === libroB
+        (await catalogo.obtenerLibrosDisponibles())[0] === libroB
     );
 
     // Proteger la colección interna.
 
-    const coleccionExterna = catalogo.obtenerLibros();
+    const coleccionExterna = await catalogo.obtenerLibros();
 
     coleccionExterna.push(libroC);
 
     console.assert(
-        catalogo.consultarCantidadLibros() === 2
+        await catalogo.consultarCantidadLibros() === 2
     );
 
     coleccionExterna.length = 0;
 
     console.assert(
-        catalogo.consultarCantidadLibros() === 2
+        await catalogo.consultarCantidadLibros() === 2
     );
 
     // Proteger también la estructura del array filtrado.
 
-    const disponibles = catalogo.obtenerLibrosDisponibles();
+    const disponibles = await catalogo.obtenerLibrosDisponibles();
 
     disponibles.length = 0;
 
     console.assert(
-        catalogo.obtenerLibrosDisponibles().length === 1
+        (await catalogo.obtenerLibrosDisponibles()).length === 1
     );
 
     // Comprobar referencias.
 
-    console.assert(catalogo.obtenerLibros()[0] === libroA);
+    console.assert((await catalogo.obtenerLibros())[0] === libroA);
 
     // Constructor inválido.
 
@@ -865,17 +865,17 @@ class PersonaPrueba extends Persona {
 
     console.log(
         "Cantidad de libros:",
-        catalogo.consultarCantidadLibros()
+        await catalogo.consultarCantidadLibros()
     );
 
     console.log(
         "Libros registrados:",
-        catalogo.obtenerLibros().map(libro => libro.titulo)
+        (await catalogo.obtenerLibros()).map(libro => libro.titulo)
     );
 
     console.log(
         "Libros disponibles:",
-        catalogo.obtenerLibrosDisponibles().map(libro => libro.titulo)
+        (await catalogo.obtenerLibrosDisponibles()).map(libro => libro.titulo)
     );
 }
 
@@ -2804,54 +2804,54 @@ class PersonaPrueba extends Persona {
         // Estado inicial.
 
         console.assert(
-            catalogo.consultarCantidadLibros() === 0
+            await catalogo.consultarCantidadLibros() === 0
         );
 
-        console.assert(catalogo.existeLibro(1) === false);
+        console.assert(await catalogo.existeLibro(1) === false);
 
         console.assert(
-            catalogo.buscarLibroPorId(1) === undefined
+            await catalogo.buscarLibroPorId(1) === undefined
         );
 
-        console.assert(catalogo.eliminarLibro(1) === false);
+        console.assert(await catalogo.eliminarLibro(1) === false);
 
         // Agregar libros.
 
-        console.assert(catalogo.agregarLibro(libro1) === true);
-        console.assert(catalogo.agregarLibro(libro2) === true);
-        console.assert(catalogo.agregarLibro(libro3) === true);
+        console.assert(await catalogo.agregarLibro(libro1) === true);
+        console.assert(await catalogo.agregarLibro(libro2) === true);
+        console.assert(await catalogo.agregarLibro(libro3) === true);
 
         console.assert(
-            catalogo.consultarCantidadLibros() === 3
+            await catalogo.consultarCantidadLibros() === 3
         );
 
         // Rechazar identificadores duplicados.
 
         console.assert(
-            catalogo.agregarLibro(libroDuplicado) === false
+            await catalogo.agregarLibro(libroDuplicado) === false
         );
 
         console.assert(
-            catalogo.buscarLibroPorId(1) === libro1
+            await catalogo.buscarLibroPorId(1) === libro1
         );
 
         console.assert(
-            catalogo.consultarCantidadLibros() === 3
+            await catalogo.consultarCantidadLibros() === 3
         );
 
         // Buscar mediante Map.
 
-        console.assert(catalogo.existeLibro(2) === true);
+        console.assert(await catalogo.existeLibro(2) === true);
 
         console.assert(
-            catalogo.buscarLibroPorId(2) === libro2
+            await catalogo.buscarLibroPorId(2) === libro2
         );
 
-        console.assert(catalogo.existeLibro(99) === false);
+        console.assert(await catalogo.existeLibro(99) === false);
 
         // Obtener identificadores.
 
-        const ids = catalogo.obtenerIdsLibros();
+        const ids = await catalogo.obtenerIdsLibros();
 
         console.assert(ids.length === 3);
         console.assert(ids[0] === 1);
@@ -2860,7 +2860,7 @@ class PersonaPrueba extends Persona {
 
         // Obtener autores únicos.
 
-        const autores = catalogo.obtenerAutoresUnicos();
+        const autores = await catalogo.obtenerAutoresUnicos();
 
         console.assert(autores.length === 2);
 
@@ -2879,35 +2879,35 @@ class PersonaPrueba extends Persona {
         console.assert(libro2.prestar() === true);
 
         console.assert(
-            catalogo.eliminarLibro(2) === false
+            await catalogo.eliminarLibro(2) === false
         );
 
-        console.assert(catalogo.existeLibro(2) === true);
+        console.assert(await catalogo.existeLibro(2) === true);
 
         console.assert(
-            catalogo.consultarCantidadLibros() === 3
+            await catalogo.consultarCantidadLibros() === 3
         );
 
         // Eliminar un libro disponible.
 
         console.assert(
-            catalogo.eliminarLibro(1) === true
+            await catalogo.eliminarLibro(1) === true
         );
 
-        console.assert(catalogo.existeLibro(1) === false);
+        console.assert(await catalogo.existeLibro(1) === false);
 
         console.assert(
-            catalogo.buscarLibroPorId(1) === undefined
+            await catalogo.buscarLibroPorId(1) === undefined
         );
 
         console.assert(
-            catalogo.consultarCantidadLibros() === 2
+            await catalogo.consultarCantidadLibros() === 2
         );
 
         // No eliminar nuevamente el mismo libro.
 
         console.assert(
-            catalogo.eliminarLibro(1) === false
+            await catalogo.eliminarLibro(1) === false
         );
 
         // Devolver un libro y eliminarlo.
@@ -2915,35 +2915,35 @@ class PersonaPrueba extends Persona {
         console.assert(libro2.devolver() === true);
 
         console.assert(
-            catalogo.eliminarLibro(2) === true
+            await catalogo.eliminarLibro(2) === true
         );
 
         console.assert(
-            catalogo.consultarCantidadLibros() === 1
+            await catalogo.consultarCantidadLibros() === 1
         );
 
         // Proteger la colección interna.
 
-        const externos = catalogo.obtenerLibros();
+        const externos = await catalogo.obtenerLibros();
 
         externos.length = 0;
 
         console.assert(
-            catalogo.consultarCantidadLibros() === 1
+            await catalogo.consultarCantidadLibros() === 1
         );
 
         console.assert(
-            catalogo.obtenerLibrosDisponibles()[0] === libro3
+            (await catalogo.obtenerLibrosDisponibles())[0] === libro3
         );
 
         console.log(
             "Libros restantes:",
-            catalogo.obtenerLibros().map(l => l.titulo)
+            (await catalogo.obtenerLibros()).map(l => l.titulo)
         );
 
         console.log(
             "Cantidad de libros:",
-            catalogo.consultarCantidadLibros()
+            await catalogo.consultarCantidadLibros()
         );
     }
 
@@ -3045,7 +3045,7 @@ class PersonaPrueba extends Persona {
             3, "Hamlet", "Shakespeare"
         );
 
-        console.assert(catalogo.agregarLibro(libroHistorico));
+        console.assert(await catalogo.agregarLibro(libroHistorico));
 
         const prestamoHistorico = crearPrestamo(
             4,
@@ -3058,7 +3058,7 @@ class PersonaPrueba extends Persona {
         console.assert(prestamoHistorico !== null);
 
         console.assert(
-            catalogo.eliminarLibro(3) === false
+            await catalogo.eliminarLibro(3) === false
         );
 
         if (prestamoHistorico !== null) {
@@ -3068,9 +3068,9 @@ class PersonaPrueba extends Persona {
             );
         }
 
-        console.assert(catalogo.eliminarLibro(3) === true);
+        console.assert(await catalogo.eliminarLibro(3) === true);
 
-        console.assert(catalogo.existeLibro(3) === false);
+        console.assert(await catalogo.existeLibro(3) === false);
 
         console.assert(
             registro.buscarPrestamoPorId(4) === prestamoHistorico
@@ -3137,7 +3137,7 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.consultarCantidadLibros() === 0
+            await biblioteca.consultarCantidadLibros() === 0
         );
 
         console.assert(
@@ -3145,7 +3145,7 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.obtenerLibros().length === 0
+            (await biblioteca.obtenerLibros()).length === 0
         );
 
 
@@ -3164,19 +3164,19 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.registrarLibro(libro1) === true
+            await biblioteca.registrarLibro(libro1) === true
         );
 
         console.assert(
-            biblioteca.registrarLibro(libro2) === true
+            await biblioteca.registrarLibro(libro2) === true
         );
 
         console.assert(
-            biblioteca.registrarLibro(libro3) === true
+            await biblioteca.registrarLibro(libro3) === true
         );
 
         console.assert(
-            biblioteca.consultarCantidadLibros() === 3
+            await biblioteca.consultarCantidadLibros() === 3
         );
 
 
@@ -3187,41 +3187,41 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.registrarLibro(libroDuplicado) === false
+            await biblioteca.registrarLibro(libroDuplicado) === false
         );
 
         console.assert(
-            biblioteca.consultarCantidadLibros() === 3
+            await biblioteca.consultarCantidadLibros() === 3
         );
 
         console.assert(
-            biblioteca.buscarLibroPorId(1) === libro1
+            await biblioteca.buscarLibroPorId(1) === libro1
         );
 
 
         // Prueba 4: Buscar libros.
 
         console.assert(
-            biblioteca.buscarLibroPorId(2) === libro2
+            await biblioteca.buscarLibroPorId(2) === libro2
         );
 
         console.assert(
-            biblioteca.buscarLibroPorId(99) === undefined
+            await biblioteca.buscarLibroPorId(99) === undefined
         );
 
         console.assert(
-            biblioteca.existeLibro(1) === true
+            await biblioteca.existeLibro(1) === true
         );
 
         console.assert(
-            biblioteca.existeLibro(99) === false
+            await biblioteca.existeLibro(99) === false
         );
 
 
         // Prueba 5: Libros disponibles.
 
         console.assert(
-            biblioteca.obtenerLibrosDisponibles().length === 3
+            (await biblioteca.obtenerLibrosDisponibles()).length === 3
         );
 
         // Modificación directa para probar el catálogo.
@@ -3229,40 +3229,40 @@ class PersonaPrueba extends Persona {
         console.assert(libro1.prestar() === true);
 
         console.assert(
-            biblioteca.obtenerLibrosDisponibles().length === 2
+            (await biblioteca.obtenerLibrosDisponibles()).length === 2
         );
 
         console.assert(
-            biblioteca.obtenerLibrosDisponibles()[0] === libro2
+            (await biblioteca.obtenerLibrosDisponibles())[0] === libro2
         );
 
 
         // Prueba 6: Retirar libros.
 
         console.assert(
-            biblioteca.retirarLibro(1) === false
+            await biblioteca.retirarLibro(1) === false
         );
 
         console.assert(
-            biblioteca.retirarLibro(2) === true
+            await biblioteca.retirarLibro(2) === true
         );
 
         console.assert(
-            biblioteca.retirarLibro(99) === false
+            await biblioteca.retirarLibro(99) === false
         );
 
         console.assert(
-            biblioteca.consultarCantidadLibros() === 2
+            await biblioteca.consultarCantidadLibros() === 2
         );
 
         console.assert(
-            biblioteca.existeLibro(2) === false
+            await biblioteca.existeLibro(2) === false
         );
 
 
         // Prueba 7: Autores únicos.
 
-        const autores = biblioteca.obtenerAutoresUnicos();
+        const autores = await biblioteca.obtenerAutoresUnicos();
 
         console.assert(autores.length === 1);
 
@@ -3271,12 +3271,12 @@ class PersonaPrueba extends Persona {
 
         // Prueba 8: Protección de la colección.
 
-        const librosExternos = biblioteca.obtenerLibros();
+        const librosExternos = await biblioteca.obtenerLibros();
 
         librosExternos.length = 0;
 
         console.assert(
-            biblioteca.consultarCantidadLibros() === 2
+            await biblioteca.consultarCantidadLibros() === 2
         );
 
 
@@ -3315,11 +3315,11 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca2.consultarCantidadLibros() === 0
+            await biblioteca2.consultarCantidadLibros() === 0
         );
 
         console.assert(
-            biblioteca2.existeLibro(1) === false
+            await biblioteca2.existeLibro(1) === false
         );
 
         const otroLibro = new Libro(
@@ -3327,19 +3327,19 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca2.registrarLibro(otroLibro) === true
+            await biblioteca2.registrarLibro(otroLibro) === true
         );
 
         console.assert(
-            biblioteca2.buscarLibroPorId(1) === otroLibro
+            await biblioteca2.buscarLibroPorId(1) === otroLibro
         );
 
         console.assert(
-            biblioteca.buscarLibroPorId(1) === libro1
+            await biblioteca.buscarLibroPorId(1) === libro1
         );
 
         console.assert(
-            biblioteca.consultarCantidadLibros() === 2
+            await biblioteca.consultarCantidadLibros() === 2
         );
 
 
@@ -3382,17 +3382,17 @@ class PersonaPrueba extends Persona {
 
         console.log(
             "Total de libros:",
-            biblioteca.consultarCantidadLibros()
+            await biblioteca.consultarCantidadLibros()
         );
 
         console.log(
             "Libros disponibles:",
-            biblioteca.obtenerLibrosDisponibles().length
+            (await biblioteca.obtenerLibrosDisponibles()).length
         );
 
         console.log(
             "Autores únicos:",
-            biblioteca.obtenerAutoresUnicos()
+            await biblioteca.obtenerAutoresUnicos()
         );
 
         console.log(
@@ -3402,7 +3402,7 @@ class PersonaPrueba extends Persona {
 
         console.log(
             "Libros de Biblioteca Norte:",
-            biblioteca2.consultarCantidadLibros()
+            await biblioteca2.consultarCantidadLibros()
         );
 
         console.table(
@@ -3439,11 +3439,11 @@ class PersonaPrueba extends Persona {
 
         // Registrar libros.
 
-        console.assert(biblioteca.registrarLibro(libro1));
-        console.assert(biblioteca.registrarLibro(libro2));
-        console.assert(biblioteca.registrarLibro(libro3));
-        console.assert(biblioteca.registrarLibro(libro4));
-        console.assert(biblioteca.registrarLibro(libro5));
+        console.assert(await biblioteca.registrarLibro(libro1));
+        console.assert(await biblioteca.registrarLibro(libro2));
+        console.assert(await biblioteca.registrarLibro(libro3));
+        console.assert(await biblioteca.registrarLibro(libro4));
+        console.assert(await biblioteca.registrarLibro(libro5));
 
 
         // Registrar usuarios.
@@ -3480,7 +3480,7 @@ class PersonaPrueba extends Persona {
 
         // Realizar el primer préstamo.
 
-        const prestamo1 = biblioteca.realizarPrestamo(
+        const prestamo1 = await biblioteca.realizarPrestamo(
             1, 1, 1, 1
         );
 
@@ -3500,23 +3500,23 @@ class PersonaPrueba extends Persona {
         // Rechazar préstamos inválidos.
 
         console.assert(
-            biblioteca.realizarPrestamo(1, 2, 1, 1) === null
+            await biblioteca.realizarPrestamo(1, 2, 1, 1) === null
         );
 
         console.assert(
-            biblioteca.realizarPrestamo(2, 99, 1, 1) === null
+            await biblioteca.realizarPrestamo(2, 99, 1, 1) === null
         );
 
         console.assert(
-            biblioteca.realizarPrestamo(2, 2, 99, 1) === null
+            await biblioteca.realizarPrestamo(2, 2, 99, 1) === null
         );
 
         console.assert(
-            biblioteca.realizarPrestamo(2, 2, 1, 99) === null
+            await biblioteca.realizarPrestamo(2, 2, 1, 99) === null
         );
 
         console.assert(
-            biblioteca.realizarPrestamo(2, 1, 2, 1) === null
+            await biblioteca.realizarPrestamo(2, 1, 2, 1) === null
         );
 
 
@@ -3525,7 +3525,7 @@ class PersonaPrueba extends Persona {
         console.assert(biblioteca.suspenderUsuario(2));
 
         console.assert(
-            biblioteca.realizarPrestamo(2, 2, 2, 1) === null
+            await biblioteca.realizarPrestamo(2, 2, 2, 1) === null
         );
 
         console.assert(biblioteca.reactivarUsuario(2));
@@ -3536,7 +3536,7 @@ class PersonaPrueba extends Persona {
         console.assert(biblioteca.desactivarBibliotecario(2));
 
         console.assert(
-            biblioteca.realizarPrestamo(2, 2, 2, 2) === null
+            await biblioteca.realizarPrestamo(2, 2, 2, 2) === null
         );
 
         console.assert(biblioteca.activarBibliotecario(2));
@@ -3558,15 +3558,15 @@ class PersonaPrueba extends Persona {
         // Alcanzar el límite de préstamos de Ana.
 
         console.assert(
-            biblioteca.realizarPrestamo(2, 2, 1, 1) !== null
+            await biblioteca.realizarPrestamo(2, 2, 1, 1) !== null
         );
 
         console.assert(
-            biblioteca.realizarPrestamo(3, 3, 1, 1) !== null
+            await biblioteca.realizarPrestamo(3, 3, 1, 1) !== null
         );
 
         console.assert(
-            biblioteca.realizarPrestamo(4, 4, 1, 1) === null
+            await biblioteca.realizarPrestamo(4, 4, 1, 1) === null
         );
 
         console.assert(
@@ -3577,7 +3577,7 @@ class PersonaPrueba extends Persona {
         // Carlos todavía puede solicitar préstamos.
 
         console.assert(
-            biblioteca.realizarPrestamo(4, 4, 2, 2) !== null
+            await biblioteca.realizarPrestamo(4, 4, 2, 2) !== null
         );
 
         console.assert(
@@ -3596,7 +3596,7 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.obtenerLibrosDisponibles().length === 1
+            (await biblioteca.obtenerLibrosDisponibles()).length === 1
         );
 
         console.assert(
@@ -3612,7 +3612,7 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.retirarLibro(1) === false
+            await biblioteca.retirarLibro(1) === false
         );
 
 
@@ -3622,7 +3622,7 @@ class PersonaPrueba extends Persona {
 
         console.log(
             "Libros:",
-            biblioteca.consultarCantidadLibros()
+            await biblioteca.consultarCantidadLibros()
         );
 
         console.log(
@@ -3642,7 +3642,7 @@ class PersonaPrueba extends Persona {
 
         console.log(
             "Libros disponibles:",
-            biblioteca.obtenerLibrosDisponibles().length
+            (await biblioteca.obtenerLibrosDisponibles()).length
         );
 
         console.log("===== PRÉSTAMOS ACTIVOS =====");
@@ -3676,9 +3676,9 @@ class PersonaPrueba extends Persona {
 
         const bibliotecario = new Bibliotecario(1, "Roberto");
 
-        console.assert(biblioteca.registrarLibro(libro1));
-        console.assert(biblioteca.registrarLibro(libro2));
-        console.assert(biblioteca.registrarLibro(libro3));
+        console.assert(await biblioteca.registrarLibro(libro1));
+        console.assert(await biblioteca.registrarLibro(libro2));
+        console.assert(await biblioteca.registrarLibro(libro3));
 
         console.assert(biblioteca.registrarUsuario(usuario1));
         console.assert(biblioteca.registrarUsuario(usuario2));
@@ -3687,15 +3687,15 @@ class PersonaPrueba extends Persona {
             biblioteca.registrarBibliotecario(bibliotecario)
         );
 
-        const prestamo1 = biblioteca.realizarPrestamo(
+        const prestamo1 = await biblioteca.realizarPrestamo(
             1, 1, 1, 1
         );
 
-        const prestamo2 = biblioteca.realizarPrestamo(
+        const prestamo2 = await biblioteca.realizarPrestamo(
             2, 2, 1, 1
         );
 
-        const prestamo3 = biblioteca.realizarPrestamo(
+        const prestamo3 = await biblioteca.realizarPrestamo(
             3, 3, 2, 1
         );
 
@@ -3840,7 +3840,7 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.obtenerLibrosDisponibles().length === 3
+            (await biblioteca.obtenerLibrosDisponibles()).length === 3
         );
 
         console.assert(
@@ -3897,11 +3897,11 @@ class PersonaPrueba extends Persona {
         console.assert(biblioteca.activarBibliotecario(1));
 
         console.assert(
-            biblioteca.realizarPrestamo(4, 1, 1, 1) !== null
+            await biblioteca.realizarPrestamo(4, 1, 1, 1) !== null
         );
 
         console.assert(
-            biblioteca.realizarPrestamo(1, 2, 1, 1) === null
+            await biblioteca.realizarPrestamo(1, 2, 1, 1) === null
         );
 
         console.assert(
@@ -3974,11 +3974,11 @@ class PersonaPrueba extends Persona {
 
         const membresia = new Membresia(1, "Ana", 6);
 
-        console.assert(biblioteca.registrarLibro(libro1));
-        console.assert(biblioteca.registrarLibro(libro2));
-        console.assert(biblioteca.registrarLibro(libro3));
-        console.assert(biblioteca.registrarLibro(libro4));
-        console.assert(biblioteca.registrarLibro(libro5));
+        console.assert(await biblioteca.registrarLibro(libro1));
+        console.assert(await biblioteca.registrarLibro(libro2));
+        console.assert(await biblioteca.registrarLibro(libro3));
+        console.assert(await biblioteca.registrarLibro(libro4));
+        console.assert(await biblioteca.registrarLibro(libro5));
 
         console.assert(biblioteca.registrarUsuario(ana));
         console.assert(biblioteca.registrarUsuario(carlos));
@@ -4033,11 +4033,11 @@ class PersonaPrueba extends Persona {
         const fechaInicio =
             new Date("2026-12-01T10:00:00Z");
 
-        const prestamo1 = biblioteca.realizarPrestamo(
+        const prestamo1 = await biblioteca.realizarPrestamo(
             1, 1, 1, 1, fechaInicio
         );
 
-        const prestamo2 = biblioteca.realizarPrestamo(
+        const prestamo2 = await biblioteca.realizarPrestamo(
             2, 2, 2, 1, fechaInicio
         );
 
@@ -4159,7 +4159,7 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.realizarPrestamo(
+            await biblioteca.realizarPrestamo(
                 3, 3, 2, 1, fechaConsulta
             ) === null
         );
@@ -4214,7 +4214,7 @@ class PersonaPrueba extends Persona {
             carlos.obtenerMultasPagadas().length === 1
         );
 
-        const prestamo3 = biblioteca.realizarPrestamo(
+        const prestamo3 = await biblioteca.realizarPrestamo(
             3, 3, 2, 1, fechaConsulta
         );
 
@@ -4231,7 +4231,7 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.realizarPrestamo(
+            await biblioteca.realizarPrestamo(
                 4, 4, 1, 1, fechaConsulta
             ) === null
         );
@@ -4276,7 +4276,7 @@ class PersonaPrueba extends Persona {
 
         console.assert(ana.puedeSolicitarPrestamo());
 
-        const prestamo4 = biblioteca.realizarPrestamo(
+        const prestamo4 = await biblioteca.realizarPrestamo(
             4, 4, 1, 1, fechaDevolucionAna
         );
 
@@ -4490,7 +4490,7 @@ class PersonaPrueba extends Persona {
             1, "1984", "George Orwell"
         );
 
-        console.assert(biblioteca.registrarLibro(libro));
+        console.assert(await biblioteca.registrarLibro(libro));
 
         console.assert(biblioteca.registrarUsuario(usuario));
 
@@ -4498,7 +4498,7 @@ class PersonaPrueba extends Persona {
             biblioteca.registrarBibliotecario(bibliotecario)
         );
 
-        const prestamo = biblioteca.realizarPrestamo(
+        const prestamo = await biblioteca.realizarPrestamo(
             1,
             1,
             2,
@@ -4700,7 +4700,7 @@ class PersonaPrueba extends Persona {
             1, "1984", "George Orwell"
         );
 
-        console.assert(biblioteca.registrarLibro(libro));
+        console.assert(await biblioteca.registrarLibro(libro));
 
         console.assert(biblioteca.registrarUsuario(usuario));
 
@@ -4708,7 +4708,7 @@ class PersonaPrueba extends Persona {
             biblioteca.registrarBibliotecario(bibliotecario)
         );
 
-        const prestamo = biblioteca.realizarPrestamo(
+        const prestamo = await biblioteca.realizarPrestamo(
             1,
             1,
             1,
@@ -4941,7 +4941,7 @@ class PersonaPrueba extends Persona {
             1, "Biblioteca Central"
         );
 
-        console.assert(biblioteca.registrarLibro(libro));
+        console.assert(await biblioteca.registrarLibro(libro));
 
         console.assert(biblioteca.registrarUsuario(usuario));
 
@@ -4953,7 +4953,7 @@ class PersonaPrueba extends Persona {
             biblioteca.asignarMembresiaUsuario(1, membresia)
         );
 
-        const prestamoRegistrado = biblioteca.realizarPrestamo(
+        const prestamoRegistrado = await biblioteca.realizarPrestamo(
             1,
             3,
             1,
@@ -5023,13 +5023,13 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(biblioteca.registrarUsuario(usuario));
-        console.assert(biblioteca.registrarLibro(libro));
+        console.assert(await biblioteca.registrarLibro(libro));
 
         console.assert(
             biblioteca.registrarBibliotecario(bibliotecario)
         );
 
-        const prestamo = biblioteca.realizarPrestamo(
+        const prestamo = await biblioteca.realizarPrestamo(
             8,
             3,
             1,
@@ -5494,8 +5494,8 @@ class PersonaPrueba extends Persona {
             biblioteca.registrarBibliotecario(bibliotecario)
         );
 
-        console.assert(biblioteca.registrarLibro(libro1));
-        console.assert(biblioteca.registrarLibro(libro2));
+        console.assert(await biblioteca.registrarLibro(libro1));
+        console.assert(await biblioteca.registrarLibro(libro2));
 
         console.assert(
             biblioteca.asignarMembresiaUsuario(
@@ -5506,11 +5506,11 @@ class PersonaPrueba extends Persona {
         const fechaPrestamo =
             new Date("2026-12-01T10:00:00Z");
 
-        const prestamoRegular = biblioteca.realizarPrestamo(
+        const prestamoRegular = await biblioteca.realizarPrestamo(
             1, 1, 2, 1, fechaPrestamo
         );
 
-        const prestamoMiembro = biblioteca.realizarPrestamo(
+        const prestamoMiembro = await biblioteca.realizarPrestamo(
             2, 2, 3, 1, fechaPrestamo
         );
 
@@ -5884,18 +5884,18 @@ class PersonaPrueba extends Persona {
             biblioteca.registrarBibliotecario(bibliotecario)
         );
 
-        console.assert(biblioteca.registrarLibro(libro1));
+        console.assert(await biblioteca.registrarLibro(libro1));
 
-        console.assert(biblioteca.registrarLibro(libro2));
+        console.assert(await biblioteca.registrarLibro(libro2));
 
         const fechaPrestamo =
             new Date("2026-12-01T10:00:00Z");
 
-        const prestamoRegular = biblioteca.realizarPrestamo(
+        const prestamoRegular = await biblioteca.realizarPrestamo(
             1, 1, 1, 1, fechaPrestamo
         );
 
-        const prestamoEstudiante = biblioteca.realizarPrestamo(
+        const prestamoEstudiante = await biblioteca.realizarPrestamo(
             2, 2, 2, 1, fechaPrestamo
         );
 
@@ -7164,14 +7164,14 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.registrarLibro(libro1)
+            await biblioteca.registrarLibro(libro1)
         );
 
         console.assert(
             !biblioteca.registrarUsuario(usuario1)
         );
 
-        const prestamo = biblioteca.realizarPrestamo(
+        const prestamo = await biblioteca.realizarPrestamo(
             1,
             1,
             1,
@@ -7998,17 +7998,17 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.registrarLibro(libro1)
+            await biblioteca.registrarLibro(libro1)
         );
 
         console.assert(
-            biblioteca.registrarLibro(libro2)
+            await biblioteca.registrarLibro(libro2)
         );
 
         const fechaPrestamo =
             new Date("2026-12-01T10:00:00Z");
 
-        const prestamo1 = biblioteca.realizarPrestamo(
+        const prestamo1 = await biblioteca.realizarPrestamo(
             1,
             1,
             1,
@@ -8045,7 +8045,7 @@ class PersonaPrueba extends Persona {
             prestamo1.tarifaMultaDiaria === 1500
         );
 
-        const prestamo2 = biblioteca.realizarPrestamo(
+        const prestamo2 = await biblioteca.realizarPrestamo(
             2,
             2,
             1,
@@ -8186,27 +8186,27 @@ class PersonaPrueba extends Persona {
             biblioteca.registrarBibliotecario(bibliotecario)
         );
 
-        console.assert(biblioteca.registrarLibro(libro1));
-        console.assert(biblioteca.registrarLibro(libro2));
-        console.assert(biblioteca.registrarLibro(libro3));
-        console.assert(biblioteca.registrarLibro(libro4));
+        console.assert(await biblioteca.registrarLibro(libro1));
+        console.assert(await biblioteca.registrarLibro(libro2));
+        console.assert(await biblioteca.registrarLibro(libro3));
+        console.assert(await biblioteca.registrarLibro(libro4));
 
         const fechaPrestamo =
             new Date("2026-12-01T10:00:00Z");
 
-        const prestamo1 = biblioteca.realizarPrestamo(
+        const prestamo1 = await biblioteca.realizarPrestamo(
             1, 1, 1, 1, fechaPrestamo
         );
 
-        const prestamo2 = biblioteca.realizarPrestamo(
+        const prestamo2 = await biblioteca.realizarPrestamo(
             2, 2, 2, 1, fechaPrestamo
         );
 
-        const prestamo3 = biblioteca.realizarPrestamo(
+        const prestamo3 = await biblioteca.realizarPrestamo(
             3, 3, 1, 1, fechaPrestamo
         );
 
-        const prestamo4 = biblioteca.realizarPrestamo(
+        const prestamo4 = await biblioteca.realizarPrestamo(
             4, 4, 2, 1, fechaPrestamo
         );
 
@@ -9262,7 +9262,7 @@ class PersonaPrueba extends Persona {
         };
 
         const resultado =
-            ServicioImportacion.importarLibro(
+            await ServicioImportacion.importarLibro(
                 biblioteca,
                 datosValidos
             );
@@ -9275,7 +9275,7 @@ class PersonaPrueba extends Persona {
             console.assert(resultado.datos.titulo === "Clean Code");
 
             console.assert(
-                biblioteca.buscarLibroPorId(1) === resultado.datos
+                await biblioteca.buscarLibroPorId(1) === resultado.datos
             );
         } else {
             throw new Error(resultado.error);
@@ -9334,10 +9334,10 @@ class PersonaPrueba extends Persona {
 
         for (const caso of casosInvalidos) {
             const cantidadAnterior =
-                biblioteca.obtenerLibros().length;
+                (await biblioteca.obtenerLibros()).length;
 
             const resultado =
-                ServicioImportacion.importarLibro(
+                await ServicioImportacion.importarLibro(
                     biblioteca,
                     caso.datos
                 );
@@ -9348,7 +9348,7 @@ class PersonaPrueba extends Persona {
             );
 
             console.assert(
-                biblioteca.obtenerLibros().length === cantidadAnterior
+                (await biblioteca.obtenerLibros()).length === cantidadAnterior
             );
 
             if (!resultado.exito) {
@@ -9357,7 +9357,7 @@ class PersonaPrueba extends Persona {
         }
 
         const duplicado =
-            ServicioImportacion.importarLibro(
+            await ServicioImportacion.importarLibro(
                 biblioteca,
                 datosValidos
             );
@@ -9376,7 +9376,7 @@ class PersonaPrueba extends Persona {
         });
 
         const importacionJson =
-            ServicioImportacion.importarLibroDesdeJson(
+            await ServicioImportacion.importarLibroDesdeJson(
                 biblioteca,
                 jsonValido
             );
@@ -9393,7 +9393,7 @@ class PersonaPrueba extends Persona {
         const jsonInvalido = '{"id": 3,';
 
         const resultadoJsonInvalido =
-            ServicioImportacion.importarLibroDesdeJson(
+            await ServicioImportacion.importarLibroDesdeJson(
                 biblioteca,
                 jsonInvalido
             );
@@ -9413,7 +9413,7 @@ class PersonaPrueba extends Persona {
         );
 
         const importacionNull =
-            ServicioImportacion.importarLibroDesdeJson(
+            await ServicioImportacion.importarLibroDesdeJson(
                 biblioteca,
                 "null"
             );
@@ -9424,17 +9424,17 @@ class PersonaPrueba extends Persona {
         );
 
         const libroAnterior =
-            biblioteca.buscarLibroPorId(1);
+            await biblioteca.buscarLibroPorId(1);
 
         console.assert(libroAnterior?.estaDisponible());
 
         console.assert(
-            biblioteca.obtenerLibros().length === 2
+            (await biblioteca.obtenerLibros()).length === 2
         );
 
         console.log(
             "Total de libros registrados:",
-            biblioteca.obtenerLibros().length
+            (await biblioteca.obtenerLibros()).length
         );
 
         console.log("===== FIN EJERCICIO 58 =====");
@@ -9520,7 +9520,7 @@ class PersonaPrueba extends Persona {
         );
 
         const importacion =
-            ServicioImportacion.importarLibro(
+            await ServicioImportacion.importarLibro(
                 biblioteca,
                 datos
             );
@@ -9530,7 +9530,7 @@ class PersonaPrueba extends Persona {
             console.assert(importacion.datos.estaDisponible());
 
             console.assert(
-                biblioteca.buscarLibroPorId(1) === importacion.datos
+                await biblioteca.buscarLibroPorId(1) === importacion.datos
             );
 
             console.log("Libro importado:", importacion.datos.titulo);
@@ -9539,7 +9539,7 @@ class PersonaPrueba extends Persona {
         }
 
         const duplicado =
-            ServicioImportacion.importarLibro(
+            await ServicioImportacion.importarLibro(
                 biblioteca,
                 datos
             );
@@ -9550,16 +9550,16 @@ class PersonaPrueba extends Persona {
         );
 
         const importacionInvalida =
-            ServicioImportacion.importarLibro(
+            await ServicioImportacion.importarLibro(
                 biblioteca,
                 null
             );
 
         console.assert(!importacionInvalida.exito);
-        console.assert(biblioteca.consultarCantidadLibros() === 1);
+        console.assert(await biblioteca.consultarCantidadLibros() === 1);
 
         const importacionJson =
-            ServicioImportacion.importarLibroDesdeJson(
+            await ServicioImportacion.importarLibroDesdeJson(
                 biblioteca,
                 '{"id":2,"titulo":"Refactoring","autor":"Martin Fowler"}'
             );
@@ -9567,7 +9567,7 @@ class PersonaPrueba extends Persona {
         console.assert(importacionJson.exito);
 
         const jsonInvalido =
-            ServicioImportacion.importarLibroDesdeJson(
+            await ServicioImportacion.importarLibroDesdeJson(
                 biblioteca,
                 '{"id":'
             );
@@ -9577,11 +9577,11 @@ class PersonaPrueba extends Persona {
             jsonInvalido.error === "JSON_INVALIDO"
         );
 
-        console.assert(biblioteca.consultarCantidadLibros() === 2);
+        console.assert(await biblioteca.consultarCantidadLibros() === 2);
 
         console.log(
             "Total de libros:",
-            biblioteca.consultarCantidadLibros()
+            await biblioteca.consultarCantidadLibros()
         );
 
         console.log("===== FIN EJERCICIO 59 =====");
@@ -10058,10 +10058,10 @@ class PersonaPrueba extends Persona {
 
             for (const registro of registros) {
                 const resultado =
-                    ServicioImportacion.importarLibro(registro, datos);
+                    await ServicioImportacion.importarLibro(registro, datos);
 
                 console.assert(resultado.exito);
-                console.assert(registro.existeLibro(1));
+                console.assert(await registro.existeLibro(1));
 
                 if (resultado.exito) {
                     console.assert(resultado.datos instanceof Libro);
@@ -10074,7 +10074,7 @@ class PersonaPrueba extends Persona {
                 }
 
                 const duplicado =
-                    ServicioImportacion.importarLibro(registro, datos);
+                    await ServicioImportacion.importarLibro(registro, datos);
 
                 console.assert(
                     !duplicado.exito &&
@@ -10082,7 +10082,7 @@ class PersonaPrueba extends Persona {
                 );
 
                 const invalido =
-                    ServicioImportacion.importarLibro(registro, null);
+                    await ServicioImportacion.importarLibro(registro, null);
 
                 console.assert(
                     !invalido.exito &&
@@ -10090,8 +10090,8 @@ class PersonaPrueba extends Persona {
                 );
             }
 
-            console.assert(biblioteca.consultarCantidadLibros() === 1);
-            console.assert(repositorio.consultarCantidadLibros() === 1);
+            console.assert(await biblioteca.consultarCantidadLibros() === 1);
+            console.assert(await repositorio.consultarCantidadLibros() === 1);
 
             const json = JSON.stringify({
                 id: 2,
@@ -10100,7 +10100,7 @@ class PersonaPrueba extends Persona {
             });
 
             const importacionJson =
-                ServicioImportacion.importarLibroDesdeJson(
+                await ServicioImportacion.importarLibroDesdeJson(
                     repositorio,
                     json
                 );
@@ -10108,37 +10108,37 @@ class PersonaPrueba extends Persona {
             console.assert(importacionJson.exito);
 
             console.assert(
-                repositorio.consultarCantidadLibros() === 2
+                await repositorio.consultarCantidadLibros() === 2
             );
 
             console.assert(
-                repositorio.buscarLibroPorId(2)?.titulo === "Refactoring"
+                (await repositorio.buscarLibroPorId(2))?.titulo === "Refactoring"
             );
 
-            console.assert(!biblioteca.existeLibro(2));
+            console.assert(!await biblioteca.existeLibro(2));
 
             console.assert(
-                repositorio.buscarLibroPorId(999) === undefined
+                await repositorio.buscarLibroPorId(999) === undefined
             );
 
             console.assert(
-                !repositorio.registrarLibro(
+                !await repositorio.registrarLibro(
                     new Libro(1, "Otro libro", "Otro autor")
                 )
             );
 
             console.assert(
-                repositorio.buscarLibroPorId(1)?.titulo ===
+                (await repositorio.buscarLibroPorId(1))?.titulo ===
                 "Clean Architecture"
             );
 
             const registroConFallo: RegistrableLibro = {
-                existeLibro: () => false,
-                registrarLibro: () => false
+                existeLibro: async () => false,
+                registrarLibro: async () => false
             };
 
             const resultadoFallido =
-                ServicioImportacion.importarLibro(
+                await ServicioImportacion.importarLibro(
                     registroConFallo,
                     datos
                 );
@@ -10154,12 +10154,12 @@ class PersonaPrueba extends Persona {
 
             console.log(
                 "Libros en biblioteca:",
-                biblioteca.consultarCantidadLibros()
+                await biblioteca.consultarCantidadLibros()
             );
 
             console.log(
                 "Libros en repositorio:",
-                repositorio.consultarCantidadLibros()
+                await repositorio.consultarCantidadLibros()
             );
 
             console.log("Compatibilidad conservada");
@@ -10613,7 +10613,7 @@ class PersonaPrueba extends Persona {
             mensajeError === "El nombre de la biblioteca es obligatorio."
         );
 
-        const resultadoFechaInvalida = biblioteca.realizarPrestamoDetallado(
+        const resultadoFechaInvalida = await biblioteca.realizarPrestamoDetallado(
             82, 83, 84, 85, new Date("fecha inválida")
         );
 
@@ -10622,7 +10622,7 @@ class PersonaPrueba extends Persona {
             resultadoFechaInvalida.error === "FECHA_INVALIDA"
         );
 
-        const resultadoNoFecha = biblioteca.realizarPrestamoDetallado(
+        const resultadoNoFecha = await biblioteca.realizarPrestamoDetallado(
             82, 83, 84, 85, "2026-12-01" as unknown as Date
         );
 
@@ -10804,30 +10804,30 @@ class PersonaPrueba extends Persona {
         const repositorio: RepositorioLibros = new RepositorioLibrosMemoria();
         const libro = new Libro(1, "Refactoring", "Martin Fowler");
 
-        console.assert(repositorio.consultarCantidadLibros() === 0);
-        console.assert(repositorio.registrarLibro(libro));
-        console.assert(!repositorio.registrarLibro(libro));
-        console.assert(repositorio.existeLibro(1));
-        console.assert(repositorio.buscarLibroPorId(1) === libro);
-        console.assert(repositorio.consultarCantidadLibros() === 1);
+        console.assert(await repositorio.consultarCantidadLibros() === 0);
+        console.assert(await repositorio.registrarLibro(libro));
+        console.assert(!await repositorio.registrarLibro(libro));
+        console.assert(await repositorio.existeLibro(1));
+        console.assert(await repositorio.buscarLibroPorId(1) === libro);
+        console.assert(await repositorio.consultarCantidadLibros() === 1);
 
-        const libros = repositorio.obtenerLibros();
+        const libros = await repositorio.obtenerLibros();
 
         console.assert(libros.length === 1);
         console.assert(libros[0] === libro);
 
         libros.pop();
 
-        console.assert(repositorio.consultarCantidadLibros() === 1);
+        console.assert(await repositorio.consultarCantidadLibros() === 1);
 
-        console.assert(!repositorio.registrarLibro({ id: 0 } as unknown as Libro));
-        console.assert(repositorio.consultarCantidadLibros() === 1);
+        console.assert(!await repositorio.registrarLibro({ id: 0 } as unknown as Libro));
+        console.assert(await repositorio.consultarCantidadLibros() === 1);
 
-        console.assert(repositorio.eliminarLibro(1));
-        console.assert(!repositorio.eliminarLibro(1));
-        console.assert(!repositorio.existeLibro(1));
-        console.assert(repositorio.buscarLibroPorId(1) === undefined);
-        console.assert(repositorio.consultarCantidadLibros() === 0);
+        console.assert(await repositorio.eliminarLibro(1));
+        console.assert(!await repositorio.eliminarLibro(1));
+        console.assert(!await repositorio.existeLibro(1));
+        console.assert(await repositorio.buscarLibroPorId(1) === undefined);
+        console.assert(await repositorio.consultarCantidadLibros() === 0);
     }
     {
         console.log("Pruebas 67.2 - Biblioteca con repositorio inyectado");
@@ -10836,26 +10836,26 @@ class PersonaPrueba extends Persona {
         const biblioteca = new Biblioteca(67, "Biblioteca Repositorio", repositorio);
         const libro = new Libro(1, "Domain-Driven Design", "Eric Evans");
 
-        console.assert(biblioteca.registrarLibro(libro));
-        console.assert(repositorio.buscarLibroPorId(1) === libro);
+        console.assert(await biblioteca.registrarLibro(libro));
+        console.assert(await repositorio.buscarLibroPorId(1) === libro);
 
-        console.assert(repositorio.registrarLibro(new Libro(2, "Clean Code", "Robert Martin")));
-        console.assert(biblioteca.existeLibro(2));
-        console.assert(biblioteca.consultarCantidadLibros() === 2);
+        console.assert(await repositorio.registrarLibro(new Libro(2, "Clean Code", "Robert Martin")));
+        console.assert(await biblioteca.existeLibro(2));
+        console.assert(await biblioteca.consultarCantidadLibros() === 2);
 
         console.assert(libro.prestar());
-        console.assert(!biblioteca.retirarLibro(1));
-        console.assert(repositorio.existeLibro(1));
+        console.assert(!await biblioteca.retirarLibro(1));
+        console.assert(await repositorio.existeLibro(1));
 
-        console.assert(biblioteca.retirarLibro(2));
-        console.assert(!repositorio.existeLibro(2));
+        console.assert(await biblioteca.retirarLibro(2));
+        console.assert(!await repositorio.existeLibro(2));
 
         const primera = crearBibliotecaEnMemoria(68, "Biblioteca Uno");
         const segunda = crearBibliotecaEnMemoria(69, "Biblioteca Dos");
 
-        console.assert(primera.registrarLibro(new Libro(1, "Refactoring", "Martin Fowler")));
-        console.assert(primera.consultarCantidadLibros() === 1);
-        console.assert(segunda.consultarCantidadLibros() === 0);
+        console.assert(await primera.registrarLibro(new Libro(1, "Refactoring", "Martin Fowler")));
+        console.assert(await primera.consultarCantidadLibros() === 1);
+        console.assert(await segunda.consultarCantidadLibros() === 0);
     }
 
     console.log("===== FIN DE LAS PRUEBAS =====");

@@ -81,35 +81,35 @@ export class Biblioteca {
             new RegistroBibliotecarios();
     }
 
-    public registrarLibro(libro: Libro): boolean {
+    public async registrarLibro(libro: Libro): Promise<boolean> {
         return this.catalogo.agregarLibro(libro);
     }
 
-    public buscarLibroPorId(id: number): Libro | undefined {
+    public async buscarLibroPorId(id: number): Promise<Libro | undefined> {
         return this.catalogo.buscarLibroPorId(id);
     }
 
-    public existeLibro(id: number): boolean {
+    public async existeLibro(id: number): Promise<boolean> {
         return this.catalogo.existeLibro(id);
     }
 
-    public retirarLibro(id: number): boolean {
+    public async retirarLibro(id: number): Promise<boolean> {
         return this.catalogo.eliminarLibro(id);
     }
 
-    public obtenerLibros(): Libro[] {
+    public async obtenerLibros(): Promise<Libro[]> {
         return this.catalogo.obtenerLibros();
     }
 
-    public obtenerLibrosDisponibles(): Libro[] {
+    public async obtenerLibrosDisponibles(): Promise<Libro[]> {
         return this.catalogo.obtenerLibrosDisponibles();
     }
 
-    public consultarCantidadLibros(): number {
+    public async consultarCantidadLibros(): Promise<number> {
         return this.catalogo.consultarCantidadLibros();
     }
 
-    public obtenerAutoresUnicos(): string[] {
+    public async obtenerAutoresUnicos(): Promise<string[]> {
         return this.catalogo.obtenerAutoresUnicos();
     }
 
@@ -253,15 +253,15 @@ export class Biblioteca {
         return bibliotecario.desactivar();
     }
 
-    public realizarPrestamo(
+    public async realizarPrestamo(
         idPrestamo: number,
         idLibro: number,
         idUsuario: number,
         idBibliotecario: number,
         fechaPrestamo: Date = new Date()
-    ): Prestamo | null {
+    ): Promise<Prestamo | null> {
         const resultado =
-            this.realizarPrestamoDetallado(
+            await this.realizarPrestamoDetallado(
                 idPrestamo,
                 idLibro,
                 idUsuario,
@@ -498,13 +498,13 @@ export class Biblioteca {
             .obtenerPrestamosVencidos(fechaReferencia).length;
     }
 
-    public realizarPrestamoDetallado(
+    public async realizarPrestamoDetallado(
         idPrestamo: number,
         idLibro: number,
         idUsuario: number,
         idBibliotecario: number,
         fechaPrestamo: Date = new Date()
-    ): ResultadoRealizacionPrestamo {
+    ): Promise<ResultadoRealizacionPrestamo> {
         if (
             !esEnteroPositivo(idPrestamo) ||
             !esEnteroPositivo(idLibro) ||
@@ -524,7 +524,7 @@ export class Biblioteca {
             );
         }
 
-        const libro = this.buscarLibroPorId(idLibro);
+        const libro = await this.buscarLibroPorId(idLibro);
 
         if (libro === undefined) {
             return crearFallo("LIBRO_NO_ENCONTRADO");

@@ -35,10 +35,10 @@ export class ServicioImportacion {
         return validarDatosLibro(datos);
     }
 
-    public static importarLibro(
+    public static async importarLibro(
         registro: RegistrableLibro,
         datos: unknown
-    ): Resultado<Libro, ErrorImportacionLibro> {
+    ): Promise<Resultado<Libro, ErrorImportacionLibro>> {
 
         const resultado = validarDatosLibro(datos);
 
@@ -48,23 +48,23 @@ export class ServicioImportacion {
 
         const { id, titulo, autor } = resultado.datos;
 
-        if (registro.existeLibro(id)) {
+        if (await registro.existeLibro(id)) {
             return crearFallo("LIBRO_DUPLICADO");
         }
 
         const libro = new Libro(id, titulo, autor);
 
-        if (!registro.registrarLibro(libro)) {
+        if (!(await registro.registrarLibro(libro))) {
             return crearFallo("ERROR_REGISTRO");
         }
 
         return crearExito(libro);
     }
 
-    public static importarLibroDesdeJson(
+    public static async importarLibroDesdeJson(
         registro: RegistrableLibro,
         contenido: string
-    ): Resultado<Libro, ErrorImportacionLibro> {
+    ): Promise<Resultado<Libro, ErrorImportacionLibro>> {
 
         const resultado = procesarJson(contenido);
 

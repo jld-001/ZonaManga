@@ -140,6 +140,8 @@ import type { Abonable } from "./interfaces/abonable.js";
 import type { RegistrableLibro } from "./interfaces/registrableLibro.js";
 import type { RepositorioLibros } from "./interfaces/repositorioLibros.js";
 import { RepositorioLibrosMemoria } from "./repositorios/repositorioLibrosMemoria.js";
+import type { RepositorioUsuarios } from "./interfaces/repositorioUsuarios.js";
+import { RepositorioUsuariosMemoria } from "./repositorios/repositorioUsuariosMemoria.js";
 import { esTextoFechaValida } from "./utilidades/typeGuards.js";
 
 
@@ -10927,6 +10929,34 @@ class PersonaPrueba extends Persona {
         }
 
         console.assert(mensajeImportacion === "Sin conexión con la base de datos");
+
+    }
+    {
+        console.log("Pruebas 69.1 - Repositorio de usuarios en memoria");
+
+        const repositorio: RepositorioUsuarios = new RepositorioUsuariosMemoria();
+        const usuario = crearUsuario(1, "Ana");
+
+        console.assert(await repositorio.consultarCantidadUsuarios() === 0);
+        console.assert(await repositorio.registrarUsuario(usuario));
+        console.assert(!await repositorio.registrarUsuario(usuario));
+        console.assert(await repositorio.existeUsuario(1));
+        console.assert(!await repositorio.existeUsuario(2));
+        console.assert(await repositorio.buscarUsuarioPorId(1) === usuario);
+        console.assert(await repositorio.buscarUsuarioPorId(2) === undefined);
+        console.assert(await repositorio.consultarCantidadUsuarios() === 1);
+
+        const usuarios = await repositorio.obtenerUsuarios();
+
+        console.assert(usuarios.length === 1);
+        console.assert(usuarios[0] === usuario);
+
+        usuarios.pop();
+
+        console.assert(await repositorio.consultarCantidadUsuarios() === 1);
+
+        console.assert(!await repositorio.registrarUsuario({ id: 0 } as unknown as Usuario));
+        console.assert(await repositorio.consultarCantidadUsuarios() === 1);
     }
 
     console.log("===== FIN DE LAS PRUEBAS =====");

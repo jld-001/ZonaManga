@@ -1,5 +1,6 @@
 import { Biblioteca } from "./biblioteca.js";
 import { RepositorioLibrosMemoria } from "../repositorios/repositorioLibrosMemoria.js";
+import { RepositorioUsuariosMemoria } from "../repositorios/repositorioUsuariosMemoria.js";
 
 export function crearBibliotecaEnMemoria(
     id: number,
@@ -8,6 +9,7 @@ export function crearBibliotecaEnMemoria(
     return new Biblioteca(
         id,
         nombre,
-        new RepositorioLibrosMemoria()
+        new RepositorioLibrosMemoria(),
+        new RepositorioUsuariosMemoria()
     );
 }

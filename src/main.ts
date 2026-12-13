@@ -10,8 +10,6 @@ import { RegistroPrestamos } from "./entidades/registroPrestamos.js";
 import { prestarLibro } from "./servicios/funcionesPrestamos.js";
 import { Biblioteca } from "./servicios/biblioteca.js";
 import { crearBibliotecaEnMemoria } from "./servicios/fabricaBiblioteca.js";
-import { RegistroUsuarios } from
-    "./entidades/registroUsuarios.js";
 
 import { RegistroBibliotecarios } from
     "./entidades/registroBibliotecarios.js";
@@ -140,6 +138,8 @@ import type { Abonable } from "./interfaces/abonable.js";
 import type { RegistrableLibro } from "./interfaces/registrableLibro.js";
 import type { RepositorioLibros } from "./interfaces/repositorioLibros.js";
 import { RepositorioLibrosMemoria } from "./repositorios/repositorioLibrosMemoria.js";
+import type { RepositorioUsuarios } from "./interfaces/repositorioUsuarios.js";
+import { RepositorioUsuariosMemoria } from "./repositorios/repositorioUsuariosMemoria.js";
 import { esTextoFechaValida } from "./utilidades/typeGuards.js";
 
 
@@ -3448,8 +3448,8 @@ class PersonaPrueba extends Persona {
 
         // Registrar usuarios.
 
-        console.assert(biblioteca.registrarUsuario(usuario1));
-        console.assert(biblioteca.registrarUsuario(usuario2));
+        console.assert(await biblioteca.registrarUsuario(usuario1));
+        console.assert(await biblioteca.registrarUsuario(usuario2));
 
 
         // Registrar bibliotecarios.
@@ -3466,7 +3466,7 @@ class PersonaPrueba extends Persona {
         // Rechazar entidades duplicadas.
 
         console.assert(
-            biblioteca.registrarUsuario(
+            await biblioteca.registrarUsuario(
                 crearUsuario(1, "Otro usuario")
             ) === false
         );
@@ -3522,13 +3522,13 @@ class PersonaPrueba extends Persona {
 
         // Usuario suspendido.
 
-        console.assert(biblioteca.suspenderUsuario(2));
+        console.assert(await biblioteca.suspenderUsuario(2));
 
         console.assert(
             await biblioteca.realizarPrestamo(2, 2, 2, 1) === null
         );
 
-        console.assert(biblioteca.reactivarUsuario(2));
+        console.assert(await biblioteca.reactivarUsuario(2));
 
 
         // Bibliotecario inactivo.
@@ -3600,15 +3600,15 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.obtenerHistorialUsuario(1).length === 3
+            (await biblioteca.obtenerHistorialUsuario(1)).length === 3
         );
 
         console.assert(
-            biblioteca.obtenerHistorialUsuario(2).length === 1
+            (await biblioteca.obtenerHistorialUsuario(2)).length === 1
         );
 
         console.assert(
-            biblioteca.obtenerHistorialUsuario(99).length === 0
+            (await biblioteca.obtenerHistorialUsuario(99)).length === 0
         );
 
         console.assert(
@@ -3627,7 +3627,7 @@ class PersonaPrueba extends Persona {
 
         console.log(
             "Usuarios:",
-            biblioteca.consultarCantidadUsuarios()
+            await biblioteca.consultarCantidadUsuarios()
         );
 
         console.log(
@@ -3680,8 +3680,8 @@ class PersonaPrueba extends Persona {
         console.assert(await biblioteca.registrarLibro(libro2));
         console.assert(await biblioteca.registrarLibro(libro3));
 
-        console.assert(biblioteca.registrarUsuario(usuario1));
-        console.assert(biblioteca.registrarUsuario(usuario2));
+        console.assert(await biblioteca.registrarUsuario(usuario1));
+        console.assert(await biblioteca.registrarUsuario(usuario2));
 
         console.assert(
             biblioteca.registrarBibliotecario(bibliotecario)
@@ -3797,7 +3797,7 @@ class PersonaPrueba extends Persona {
                 .length === 1
         );
 
-        console.assert(biblioteca.suspenderUsuario(2));
+        console.assert(await biblioteca.suspenderUsuario(2));
 
         console.assert(
             biblioteca.desactivarBibliotecario(1)
@@ -3844,11 +3844,11 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.obtenerHistorialUsuario(1).length === 2
+            (await biblioteca.obtenerHistorialUsuario(1)).length === 2
         );
 
         console.assert(
-            biblioteca.obtenerHistorialUsuario(2).length === 1
+            (await biblioteca.obtenerHistorialUsuario(2)).length === 1
         );
 
         const reportes =
@@ -3917,7 +3917,7 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.obtenerHistorialUsuario(1).length === 3
+            (await biblioteca.obtenerHistorialUsuario(1)).length === 3
         );
 
         console.assert(
@@ -3980,36 +3980,36 @@ class PersonaPrueba extends Persona {
         console.assert(await biblioteca.registrarLibro(libro4));
         console.assert(await biblioteca.registrarLibro(libro5));
 
-        console.assert(biblioteca.registrarUsuario(ana));
-        console.assert(biblioteca.registrarUsuario(carlos));
+        console.assert(await biblioteca.registrarUsuario(ana));
+        console.assert(await biblioteca.registrarUsuario(carlos));
 
         console.assert(
             biblioteca.registrarBibliotecario(bibliotecario)
         );
 
         console.assert(
-            biblioteca.asignarMembresiaUsuario(1, membresia)
+            await biblioteca.asignarMembresiaUsuario(1, membresia)
         );
 
         console.assert(
-            biblioteca.asignarMembresiaUsuario(1, membresia)
+            await biblioteca.asignarMembresiaUsuario(1, membresia)
             === false
         );
 
         console.assert(
-            biblioteca.asignarMembresiaUsuario(99, membresia)
+            await biblioteca.asignarMembresiaUsuario(99, membresia)
             === false
         );
 
         console.assert(
-            biblioteca.asignarMembresiaUsuario(
+            await biblioteca.asignarMembresiaUsuario(
                 2,
                 new Membresia(1, "Carlos", 6)
             ) === false
         );
 
         console.assert(
-            biblioteca.asignarMembresiaUsuario(
+            await biblioteca.asignarMembresiaUsuario(
                 2,
                 new Membresia(2, "Otra persona", 6)
             ) === false
@@ -4025,7 +4025,7 @@ class PersonaPrueba extends Persona {
         console.assert(carlos.obtenerTarifaMultaDiaria() === 2000);
 
         console.assert(
-            biblioteca.renovarMembresiaUsuario(1, 3)
+            await biblioteca.renovarMembresiaUsuario(1, 3)
         );
 
         console.assert(membresia.getMesesVigencia() === 9);
@@ -4097,7 +4097,7 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.consultarSaldoMultasUsuario(2) === 0
+            await biblioteca.consultarSaldoMultasUsuario(2) === 0
         );
 
         console.assert(
@@ -4117,7 +4117,7 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.consultarSaldoMultasUsuario(2) === 0
+            await biblioteca.consultarSaldoMultasUsuario(2) === 0
         );
 
         console.assert(
@@ -4133,15 +4133,15 @@ class PersonaPrueba extends Persona {
         console.assert(libro2.estaDisponible());
 
         console.assert(
-            biblioteca.consultarSaldoMultasUsuario(2) === 6000
+            await biblioteca.consultarSaldoMultasUsuario(2) === 6000
         );
 
         console.assert(
-            biblioteca.obtenerMultasUsuario(2).length === 1
+            (await biblioteca.obtenerMultasUsuario(2)).length === 1
         );
 
         console.assert(
-            biblioteca.obtenerMultasPendientesUsuario(2)
+            (await biblioteca.obtenerMultasPendientesUsuario(2))
                 .length === 1
         );
 
@@ -4155,7 +4155,7 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.consultarSaldoMultasUsuario(2) === 6000
+            await biblioteca.consultarSaldoMultasUsuario(2) === 6000
         );
 
         console.assert(
@@ -4167,27 +4167,27 @@ class PersonaPrueba extends Persona {
         console.assert(libro3.estaDisponible());
 
         console.assert(
-            biblioteca.abonarMultaUsuario(2, 2, -1000) === false
+            await biblioteca.abonarMultaUsuario(2, 2, -1000) === false
         );
 
         console.assert(
-            biblioteca.abonarMultaUsuario(2, 2, 7000) === false
+            await biblioteca.abonarMultaUsuario(2, 2, 7000) === false
         );
 
         console.assert(
-            biblioteca.abonarMultaUsuario(2, 99, 2000) === false
+            await biblioteca.abonarMultaUsuario(2, 99, 2000) === false
         );
 
         console.assert(
-            biblioteca.abonarMultaUsuario(99, 2, 2000) === false
+            await biblioteca.abonarMultaUsuario(99, 2, 2000) === false
         );
 
         console.assert(
-            biblioteca.abonarMultaUsuario(2, 2, 2000)
+            await biblioteca.abonarMultaUsuario(2, 2, 2000)
         );
 
         console.assert(
-            biblioteca.consultarSaldoMultasUsuario(2) === 4000
+            await biblioteca.consultarSaldoMultasUsuario(2) === 4000
         );
 
         console.assert(
@@ -4195,11 +4195,11 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.abonarMultaUsuario(2, 2, 4000)
+            await biblioteca.abonarMultaUsuario(2, 2, 4000)
         );
 
         console.assert(
-            biblioteca.consultarSaldoMultasUsuario(2) === 0
+            await biblioteca.consultarSaldoMultasUsuario(2) === 0
         );
 
         console.assert(
@@ -4207,7 +4207,7 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.obtenerMultasUsuario(2).length === 1
+            (await biblioteca.obtenerMultasUsuario(2)).length === 1
         );
 
         console.assert(
@@ -4221,7 +4221,7 @@ class PersonaPrueba extends Persona {
         console.assert(prestamo3 !== null);
 
         console.assert(
-            biblioteca.desactivarMembresiaUsuario(1)
+            await biblioteca.desactivarMembresiaUsuario(1)
         );
 
         console.assert(!ana.tieneMembresiaActiva());
@@ -4255,7 +4255,7 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.consultarSaldoMultasUsuario(1) === 2000
+            await biblioteca.consultarSaldoMultasUsuario(1) === 2000
         );
 
         console.assert(
@@ -4263,7 +4263,7 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.activarMembresiaUsuario(1)
+            await biblioteca.activarMembresiaUsuario(1)
         );
 
         console.assert(
@@ -4271,7 +4271,7 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.abonarMultaUsuario(1, 1, 2000)
+            await biblioteca.abonarMultaUsuario(1, 1, 2000)
         );
 
         console.assert(ana.puedeSolicitarPrestamo());
@@ -4292,11 +4292,11 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.consultarSaldoMultasUsuario(2) === 0
+            await biblioteca.consultarSaldoMultasUsuario(2) === 0
         );
 
         console.assert(
-            biblioteca.obtenerMultasUsuario(2).length === 1
+            (await biblioteca.obtenerMultasUsuario(2)).length === 1
         );
 
         const reportes =
@@ -4332,11 +4332,11 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.consultarSaldoTotalMultas() === 0
+            await biblioteca.consultarSaldoTotalMultas() === 0
         );
 
         console.assert(
-            biblioteca.obtenerUsuariosConMultasPendientes()
+            (await biblioteca.obtenerUsuariosConMultasPendientes())
                 .length === 0
         );
 
@@ -4350,7 +4350,7 @@ class PersonaPrueba extends Persona {
 
         console.log(
             "Saldo total pendiente:",
-            biblioteca.consultarSaldoTotalMultas()
+            await biblioteca.consultarSaldoTotalMultas()
         );
 
         console.table(
@@ -4492,7 +4492,7 @@ class PersonaPrueba extends Persona {
 
         console.assert(await biblioteca.registrarLibro(libro));
 
-        console.assert(biblioteca.registrarUsuario(usuario));
+        console.assert(await biblioteca.registrarUsuario(usuario));
 
         console.assert(
             biblioteca.registrarBibliotecario(bibliotecario)
@@ -4542,7 +4542,7 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.consultarSaldoTotalMultas() === 0
+            await biblioteca.consultarSaldoTotalMultas() === 0
         );
 
         console.log("Descripción después de la devolución:");
@@ -4702,7 +4702,7 @@ class PersonaPrueba extends Persona {
 
         console.assert(await biblioteca.registrarLibro(libro));
 
-        console.assert(biblioteca.registrarUsuario(usuario));
+        console.assert(await biblioteca.registrarUsuario(usuario));
 
         console.assert(
             biblioteca.registrarBibliotecario(bibliotecario)
@@ -4744,7 +4744,7 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.consultarSaldoTotalMultas() === 0
+            await biblioteca.consultarSaldoTotalMultas() === 0
         );
 
         console.log(usuario.obtenerDescripcion());
@@ -4943,14 +4943,14 @@ class PersonaPrueba extends Persona {
 
         console.assert(await biblioteca.registrarLibro(libro));
 
-        console.assert(biblioteca.registrarUsuario(usuario));
+        console.assert(await biblioteca.registrarUsuario(usuario));
 
         console.assert(
             biblioteca.registrarBibliotecario(bibliotecario)
         );
 
         console.assert(
-            biblioteca.asignarMembresiaUsuario(1, membresia)
+            await biblioteca.asignarMembresiaUsuario(1, membresia)
         );
 
         const prestamoRegistrado = await biblioteca.realizarPrestamo(
@@ -4991,7 +4991,7 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.consultarSaldoTotalMultas() === 0
+            await biblioteca.consultarSaldoTotalMultas() === 0
         );
 
         console.assert(
@@ -5022,7 +5022,7 @@ class PersonaPrueba extends Persona {
             1, "Biblioteca Central"
         );
 
-        console.assert(biblioteca.registrarUsuario(usuario));
+        console.assert(await biblioteca.registrarUsuario(usuario));
         console.assert(await biblioteca.registrarLibro(libro));
 
         console.assert(
@@ -5483,11 +5483,11 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.registrarUsuario(usuarioRegular)
+            await biblioteca.registrarUsuario(usuarioRegular)
         );
 
         console.assert(
-            biblioteca.registrarUsuario(usuarioMiembro)
+            await biblioteca.registrarUsuario(usuarioMiembro)
         );
 
         console.assert(
@@ -5498,7 +5498,7 @@ class PersonaPrueba extends Persona {
         console.assert(await biblioteca.registrarLibro(libro2));
 
         console.assert(
-            biblioteca.asignarMembresiaUsuario(
+            await biblioteca.asignarMembresiaUsuario(
                 3, membresiaLaura
             )
         );
@@ -5584,7 +5584,7 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.consultarSaldoTotalMultas() === 22000
+            await biblioteca.consultarSaldoTotalMultas() === 22000
         );
 
         console.assert(libro1.estaDisponible());
@@ -5624,7 +5624,7 @@ class PersonaPrueba extends Persona {
 
         console.log(
             "Saldo total de multas:",
-            biblioteca.consultarSaldoTotalMultas()
+            await biblioteca.consultarSaldoTotalMultas()
         );
 
         console.log("===== FIN DEL EJERCICIO 48 =====");
@@ -5873,11 +5873,11 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.registrarUsuario(usuarioRegular)
+            await biblioteca.registrarUsuario(usuarioRegular)
         );
 
         console.assert(
-            biblioteca.registrarUsuario(usuarioEstudiante)
+            await biblioteca.registrarUsuario(usuarioEstudiante)
         );
 
         console.assert(
@@ -5961,7 +5961,7 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.consultarSaldoTotalMultas() === 33000
+            await biblioteca.consultarSaldoTotalMultas() === 33000
         );
 
         console.assert(libro1.estaDisponible());
@@ -5992,7 +5992,7 @@ class PersonaPrueba extends Persona {
 
         console.log(
             "Saldo total de multas:",
-            biblioteca.consultarSaldoTotalMultas()
+            await biblioteca.consultarSaldoTotalMultas()
         );
 
         console.log(
@@ -6951,81 +6951,85 @@ class PersonaPrueba extends Persona {
 
         console.log("===== REGISTRO DE USUARIOS =====");
 
-        const registroUsuarios = new RegistroUsuarios();
+        const bibliotecaUsuarios = crearBibliotecaEnMemoria(
+            1,
+            "Biblioteca de usuarios"
+        );
 
         const usuario1 = crearUsuario(1, "Ana");
         const usuario2 = crearUsuario(2, "Carlos");
         const usuario3 = crearUsuario(3, "Laura");
 
         console.assert(
-            registroUsuarios.registrarUsuario(usuario1)
+            await bibliotecaUsuarios.registrarUsuario(usuario1)
         );
 
         console.assert(
-            registroUsuarios.registrarUsuario(usuario2)
+            await bibliotecaUsuarios.registrarUsuario(usuario2)
         );
 
         console.assert(
-            registroUsuarios.registrarUsuario(usuario3)
+            await bibliotecaUsuarios.registrarUsuario(usuario3)
         );
 
         console.assert(
-            !registroUsuarios.registrarUsuario(usuario1)
+            !await bibliotecaUsuarios.registrarUsuario(usuario1)
         );
 
-        console.assert(registroUsuarios.existeUsuario(2));
+        console.assert(await bibliotecaUsuarios.existeUsuario(2));
 
         console.assert(
-            registroUsuarios.buscarUsuarioPorId(2) === usuario2
+            await bibliotecaUsuarios.buscarUsuarioPorId(2) === usuario2
         );
 
         console.assert(
-            registroUsuarios.buscarUsuarioPorId(999)
+            await bibliotecaUsuarios.buscarUsuarioPorId(999)
             === undefined
         );
 
         console.assert(
-            registroUsuarios.consultarCantidadUsuarios() === 3
+            await bibliotecaUsuarios.consultarCantidadUsuarios() === 3
         );
 
         usuario2.suspender();
 
         console.assert(
-            registroUsuarios.obtenerUsuariosSuspendidos()
+            (await bibliotecaUsuarios.obtenerUsuariosSuspendidos())
                 .length === 1
         );
 
         console.assert(
-            registroUsuarios.obtenerUsuariosSuspendidos()[0]
+            (await bibliotecaUsuarios.obtenerUsuariosSuspendidos())[0]
                 ?.nombre === "Carlos"
         );
 
         console.assert(
-            registroUsuarios.obtenerUsuariosNoSuspendidos()
+            (await bibliotecaUsuarios.obtenerUsuariosNoSuspendidos())
                 .length === 2
         );
 
         console.assert(usuario1.registrarPrestamo());
 
         console.assert(
-            registroUsuarios.obtenerUsuariosConPrestamosActivos()
+            (await bibliotecaUsuarios.obtenerUsuariosConPrestamosActivos())
                 .length === 1
         );
 
         console.assert(
-            registroUsuarios.obtenerUsuariosConPrestamosActivos()[0]
+            (await bibliotecaUsuarios.obtenerUsuariosConPrestamosActivos())[0]
             === usuario1
         );
 
         console.assert(
             JSON.stringify(
-                registroUsuarios.obtenerIdsUsuarios()
+                (await bibliotecaUsuarios.obtenerUsuarios())
+                    .map(usuario => usuario.id)
             ) === JSON.stringify([1, 2, 3])
         );
 
         console.log(
             "Usuarios suspendidos:",
-            registroUsuarios.obtenerUsuariosSuspendidos()
+            (await bibliotecaUsuarios.obtenerUsuariosSuspendidos())
                 .map(usuario => usuario.nombre)
         );
 
@@ -7156,7 +7160,7 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.registrarUsuario(usuario1)
+            await biblioteca.registrarUsuario(usuario1)
         );
 
         console.assert(
@@ -7168,7 +7172,7 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            !biblioteca.registrarUsuario(usuario1)
+            !await biblioteca.registrarUsuario(usuario1)
         );
 
         const prestamo = await biblioteca.realizarPrestamo(
@@ -7990,7 +7994,7 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.registrarUsuario(usuario)
+            await biblioteca.registrarUsuario(usuario)
         );
 
         console.assert(
@@ -8175,11 +8179,11 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.registrarUsuario(usuario1)
+            await biblioteca.registrarUsuario(usuario1)
         );
 
         console.assert(
-            biblioteca.registrarUsuario(usuario2)
+            await biblioteca.registrarUsuario(usuario2)
         );
 
         console.assert(
@@ -8545,7 +8549,7 @@ class PersonaPrueba extends Persona {
         console.log("===== MULTAS HISTORICAS =====");
 
         console.assert(
-            biblioteca.abonarMultaUsuario(
+            await biblioteca.abonarMultaUsuario(
                 1,
                 1,
                 4000
@@ -8557,7 +8561,7 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.consultarSaldoTotalMultas() === 8000
+            await biblioteca.consultarSaldoTotalMultas() === 8000
         );
 
         const reportePosterior =
@@ -8577,7 +8581,7 @@ class PersonaPrueba extends Persona {
 
         console.log(
             "Saldo actual pendiente:",
-            biblioteca.consultarSaldoTotalMultas()
+            await biblioteca.consultarSaldoTotalMultas()
         );
 
         console.log("===== COLECCIONES VACIAS =====");
@@ -10833,7 +10837,7 @@ class PersonaPrueba extends Persona {
         console.log("Pruebas 67.2 - Biblioteca con repositorio inyectado");
 
         const repositorio = new RepositorioLibrosMemoria();
-        const biblioteca = new Biblioteca(67, "Biblioteca Repositorio", repositorio);
+        const biblioteca = new Biblioteca(67, "Biblioteca Repositorio", repositorio, new RepositorioUsuariosMemoria());
         const libro = new Libro(1, "Domain-Driven Design", "Eric Evans");
 
         console.assert(await biblioteca.registrarLibro(libro));
@@ -10890,7 +10894,7 @@ class PersonaPrueba extends Persona {
             consultarCantidadLibros: fallarConexion
         };
 
-        const bibliotecaSinConexion = new Biblioteca(71, "Biblioteca Sin Conexión", repositorioSinConexion);
+        const bibliotecaSinConexion = new Biblioteca(71, "Biblioteca Sin Conexión", repositorioSinConexion, new RepositorioUsuariosMemoria());
 
         let mensajeBusqueda = "";
 
@@ -10927,6 +10931,34 @@ class PersonaPrueba extends Persona {
         }
 
         console.assert(mensajeImportacion === "Sin conexión con la base de datos");
+
+    }
+    {
+        console.log("Pruebas 69.1 - Repositorio de usuarios en memoria");
+
+        const repositorio: RepositorioUsuarios = new RepositorioUsuariosMemoria();
+        const usuario = crearUsuario(1, "Ana");
+
+        console.assert(await repositorio.consultarCantidadUsuarios() === 0);
+        console.assert(await repositorio.registrarUsuario(usuario));
+        console.assert(!await repositorio.registrarUsuario(usuario));
+        console.assert(await repositorio.existeUsuario(1));
+        console.assert(!await repositorio.existeUsuario(2));
+        console.assert(await repositorio.buscarUsuarioPorId(1) === usuario);
+        console.assert(await repositorio.buscarUsuarioPorId(2) === undefined);
+        console.assert(await repositorio.consultarCantidadUsuarios() === 1);
+
+        const usuarios = await repositorio.obtenerUsuarios();
+
+        console.assert(usuarios.length === 1);
+        console.assert(usuarios[0] === usuario);
+
+        usuarios.pop();
+
+        console.assert(await repositorio.consultarCantidadUsuarios() === 1);
+
+        console.assert(!await repositorio.registrarUsuario({ id: 0 } as unknown as Usuario));
+        console.assert(await repositorio.consultarCantidadUsuarios() === 1);
     }
 
     console.log("===== FIN DE LAS PRUEBAS =====");

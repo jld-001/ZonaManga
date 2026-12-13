@@ -7,6 +7,7 @@ import type { Membresia } from "../entidades/membresia.js";
 import type { Multa } from "../entidades/multa.js";
 import type { EstadoLibro } from "../entidades/detalleDevolucion.js";
 import type { RepositorioLibros } from "../interfaces/repositorioLibros.js";
+import type { RepositorioUsuarios } from "../interfaces/repositorioUsuarios.js";
 
 import type { ResumenPrestamoDTO } from
     "../dto/resumenPrestamo.js";
@@ -23,7 +24,6 @@ import type {
 
 import { Catalogo } from "../entidades/catalogo.js";
 import { RegistroPrestamos } from "../entidades/registroPrestamos.js";
-import { RegistroUsuarios } from "../entidades/registroUsuarios.js";
 import { RegistroBibliotecarios } from "../entidades/registroBibliotecarios.js";
 
 import {
@@ -49,13 +49,14 @@ export class Biblioteca {
 
     private readonly catalogo: Catalogo;
     private readonly registroPrestamos: RegistroPrestamos;
-    private readonly registroUsuarios: RegistroUsuarios;
+    private readonly repositorioUsuarios: RepositorioUsuarios;
     private readonly registroBibliotecarios: RegistroBibliotecarios;
 
     constructor(
         id: number,
         nombre: string,
-        repositorioLibros: RepositorioLibros
+        repositorioLibros: RepositorioLibros,
+        repositorioUsuarios: RepositorioUsuarios
     ) {
         if (!esEnteroPositivo(id)) {
             throw new Error("El ID debe ser un entero positivo.");
@@ -75,7 +76,7 @@ export class Biblioteca {
 
         this.registroPrestamos = new RegistroPrestamos();
 
-        this.registroUsuarios = new RegistroUsuarios();
+        this.repositorioUsuarios = repositorioUsuarios;
 
         this.registroBibliotecarios =
             new RegistroBibliotecarios();
@@ -135,41 +136,52 @@ export class Biblioteca {
             .obtenerEstadisticasGenerales();
     }
 
-    public registrarUsuario(usuario: Usuario): boolean {
-        return this.registroUsuarios.registrarUsuario(usuario);
+    public async registrarUsuario(usuario: Usuario): Promise<boolean> {
+        return this.repositorioUsuarios.registrarUsuario(usuario);
     }
 
-    public buscarUsuarioPorId(id: number): Usuario | undefined {
-        return this.registroUsuarios.buscarUsuarioPorId(id);
+    public async buscarUsuarioPorId(id: number): Promise<Usuario | undefined> {
+        return this.repositorioUsuarios.buscarUsuarioPorId(id);
     }
 
-    public existeUsuario(id: number): boolean {
-        return this.registroUsuarios.existeUsuario(id);
+    public async existeUsuario(id: number): Promise<boolean> {
+        return this.repositorioUsuarios.existeUsuario(id);
     }
 
-    public obtenerUsuarios(): Usuario[] {
-        return this.registroUsuarios.obtenerUsuarios();
+    public async obtenerUsuarios(): Promise<Usuario[]> {
+        return this.repositorioUsuarios.obtenerUsuarios();
     }
 
-    public consultarCantidadUsuarios(): number {
-        return this.registroUsuarios.consultarCantidadUsuarios();
+    public async consultarCantidadUsuarios(): Promise<number> {
+        return this.repositorioUsuarios.consultarCantidadUsuarios();
     }
 
-    public obtenerUsuariosSuspendidos(): Usuario[] {
-        return this.registroUsuarios.obtenerUsuariosSuspendidos();
+    public async obtenerUsuariosSuspendidos(): Promise<Usuario[]> {
+        const usuarios = await this.obtenerUsuarios();
+
+        return usuarios.filter(
+            usuario => usuario.estaSuspendido()
+        );
     }
 
-    public obtenerUsuariosNoSuspendidos(): Usuario[] {
-        return this.registroUsuarios.obtenerUsuariosNoSuspendidos();
+    public async obtenerUsuariosNoSuspendidos(): Promise<Usuario[]> {
+        const usuarios = await this.obtenerUsuarios();
+
+        return usuarios.filter(
+            usuario => !usuario.estaSuspendido()
+        );
     }
 
-    public obtenerUsuariosConPrestamosActivos(): Usuario[] {
-        return this.registroUsuarios
-            .obtenerUsuariosConPrestamosActivos();
+    public async obtenerUsuariosConPrestamosActivos(): Promise<Usuario[]> {
+        const usuarios = await this.obtenerUsuarios();
+
+        return usuarios.filter(
+            usuario => usuario.consultarPrestamosActivos() > 0
+        );
     }
 
-    public suspenderUsuario(id: number): boolean {
-        const usuario = this.buscarUsuarioPorId(id);
+    public async suspenderUsuario(id: number): Promise<boolean> {
+        const usuario = await this.buscarUsuarioPorId(id);
 
         if (usuario === undefined || usuario.estaSuspendido()) {
             return false;
@@ -180,8 +192,8 @@ export class Biblioteca {
         return true;
     }
 
-    public reactivarUsuario(id: number): boolean {
-        const usuario = this.buscarUsuarioPorId(id);
+    public async reactivarUsuario(id: number): Promise<boolean> {
+        const usuario = await this.buscarUsuarioPorId(id);
 
         if (usuario === undefined || !usuario.estaSuspendido()) {
             return false;
@@ -284,10 +296,10 @@ export class Biblioteca {
         return this.registroPrestamos.existePrestamo(id);
     }
 
-    public usuarioTienePrestamosActivos(
+    public async usuarioTienePrestamosActivos(
         idUsuario: number
-    ): boolean {
-        const usuario = this.buscarUsuarioPorId(idUsuario);
+    ): Promise<boolean> {
+        const usuario = await this.buscarUsuarioPorId(idUsuario);
 
         if (usuario === undefined) {
             return false;
@@ -302,10 +314,10 @@ export class Biblioteca {
             .libroTienePrestamoActivo(idLibro);
     }
 
-    public obtenerHistorialUsuario(
+    public async obtenerHistorialUsuario(
         idUsuario: number
-    ): ResumenPrestamoDTO[] {
-        const usuario = this.buscarUsuarioPorId(idUsuario);
+    ): Promise<ResumenPrestamoDTO[]> {
+        const usuario = await this.buscarUsuarioPorId(idUsuario);
 
         if (usuario === undefined) {
             return [];
@@ -367,17 +379,19 @@ export class Biblioteca {
             .todosLosPrestamosEstanFinalizados();
     }
 
-    public asignarMembresiaUsuario(
+    public async asignarMembresiaUsuario(
         idUsuario: number,
         membresia: Membresia
-    ): boolean {
-        const usuario = this.buscarUsuarioPorId(idUsuario);
+    ): Promise<boolean> {
+        const usuario = await this.buscarUsuarioPorId(idUsuario);
 
         if (usuario === undefined) {
             return false;
         }
 
-        const existeMembresia = this.obtenerUsuarios().some(
+        const usuarios = await this.obtenerUsuarios();
+
+        const existeMembresia = usuarios.some(
             usuarioRegistrado =>
                 usuarioRegistrado.getMembresia()?.id === membresia.id
         );
@@ -389,88 +403,94 @@ export class Biblioteca {
         return usuario.asignarMembresia(membresia);
     }
 
-    public obtenerMembresiaUsuario(
+    public async obtenerMembresiaUsuario(
         idUsuario: number
-    ): Membresia | null {
-        const usuario = this.buscarUsuarioPorId(idUsuario);
+    ): Promise<Membresia | null> {
+        const usuario = await this.buscarUsuarioPorId(idUsuario);
 
         return usuario?.getMembresia() ?? null;
     }
 
-    public retirarMembresiaUsuario(idUsuario: number): boolean {
-        const usuario = this.buscarUsuarioPorId(idUsuario);
+    public async retirarMembresiaUsuario(idUsuario: number): Promise<boolean> {
+        const usuario = await this.buscarUsuarioPorId(idUsuario);
 
         return usuario?.retirarMembresia() ?? false;
     }
 
-    public activarMembresiaUsuario(idUsuario: number): boolean {
+    public async activarMembresiaUsuario(idUsuario: number): Promise<boolean> {
         const membresia =
-            this.obtenerMembresiaUsuario(idUsuario);
+            await this.obtenerMembresiaUsuario(idUsuario);
 
         return membresia?.activar() ?? false;
     }
 
-    public desactivarMembresiaUsuario(idUsuario: number): boolean {
+    public async desactivarMembresiaUsuario(idUsuario: number): Promise<boolean> {
         const membresia =
-            this.obtenerMembresiaUsuario(idUsuario);
+            await this.obtenerMembresiaUsuario(idUsuario);
 
         return membresia?.desactivar() ?? false;
     }
 
-    public renovarMembresiaUsuario(
+    public async renovarMembresiaUsuario(
         idUsuario: number,
         meses: number
-    ): boolean {
+    ): Promise<boolean> {
         const membresia =
-            this.obtenerMembresiaUsuario(idUsuario);
+            await this.obtenerMembresiaUsuario(idUsuario);
 
         return membresia?.renovar(meses) ?? false;
     }
 
-    public obtenerUsuariosConMembresiaActiva(): Usuario[] {
-        return this.obtenerUsuarios().filter(
+    public async obtenerUsuariosConMembresiaActiva(): Promise<Usuario[]> {
+        const usuarios = await this.obtenerUsuarios();
+
+        return usuarios.filter(
             usuario => usuario.tieneMembresiaActiva()
         );
     }
 
-    public obtenerMultasUsuario(idUsuario: number): Multa[] {
-        const usuario = this.buscarUsuarioPorId(idUsuario);
+    public async obtenerMultasUsuario(idUsuario: number): Promise<Multa[]> {
+        const usuario = await this.buscarUsuarioPorId(idUsuario);
 
         return usuario?.obtenerMultas() ?? [];
     }
 
-    public obtenerMultasPendientesUsuario(
+    public async obtenerMultasPendientesUsuario(
         idUsuario: number
-    ): Multa[] {
-        const usuario = this.buscarUsuarioPorId(idUsuario);
+    ): Promise<Multa[]> {
+        const usuario = await this.buscarUsuarioPorId(idUsuario);
 
         return usuario?.obtenerMultasPendientes() ?? [];
     }
 
-    public consultarSaldoMultasUsuario(idUsuario: number): number {
-        const usuario = this.buscarUsuarioPorId(idUsuario);
+    public async consultarSaldoMultasUsuario(idUsuario: number): Promise<number> {
+        const usuario = await this.buscarUsuarioPorId(idUsuario);
 
         return usuario?.consultarSaldoMultas() ?? 0;
     }
 
-    public abonarMultaUsuario(
+    public async abonarMultaUsuario(
         idUsuario: number,
         idMulta: number,
         monto: number
-    ): boolean {
-        const usuario = this.buscarUsuarioPorId(idUsuario);
+    ): Promise<boolean> {
+        const usuario = await this.buscarUsuarioPorId(idUsuario);
 
         return usuario?.abonarMulta(idMulta, monto) ?? false;
     }
 
-    public obtenerUsuariosConMultasPendientes(): Usuario[] {
-        return this.obtenerUsuarios().filter(
+    public async obtenerUsuariosConMultasPendientes(): Promise<Usuario[]> {
+        const usuarios = await this.obtenerUsuarios();
+
+        return usuarios.filter(
             usuario => usuario.tieneMultasPendientes()
         );
     }
 
-    public consultarSaldoTotalMultas(): number {
-        return this.obtenerUsuarios().reduce(
+    public async consultarSaldoTotalMultas(): Promise<number> {
+        const usuarios = await this.obtenerUsuarios();
+
+        return usuarios.reduce(
             (total, usuario) =>
                 total + usuario.consultarSaldoMultas(),
             0
@@ -530,7 +550,7 @@ export class Biblioteca {
             return crearFallo("LIBRO_NO_ENCONTRADO");
         }
 
-        const usuario = this.buscarUsuarioPorId(idUsuario);
+        const usuario = await this.buscarUsuarioPorId(idUsuario);
 
         if (usuario === undefined) {
             return crearFallo("USUARIO_NO_ENCONTRADO");

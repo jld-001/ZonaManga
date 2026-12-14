@@ -10988,6 +10988,81 @@ class PersonaPrueba extends Persona {
         console.assert(!await repositorio.registrarBibliotecario({ id: 0 } as unknown as Bibliotecario));
         console.assert(await repositorio.consultarCantidadBibliotecarios() === 1);
     }
+    {
+        console.log("Pruebas 70.2 - Orden de fallos y rechazos del préstamo detallado");
+
+        const biblioteca = crearBibliotecaEnMemoria(72, "Biblioteca Orden");
+
+        const sinLibro = await biblioteca.realizarPrestamoDetallado(1, 1, 1, 1);
+
+        console.assert(!sinLibro.exito && sinLibro.error === "LIBRO_NO_ENCONTRADO");
+        console.assert(await biblioteca.registrarLibro(new Libro(1, "Refactoring", "Martin Fowler")));
+
+        const sinUsuario = await biblioteca.realizarPrestamoDetallado(1, 1, 1, 1);
+
+        console.assert(!sinUsuario.exito && sinUsuario.error === "USUARIO_NO_ENCONTRADO");
+        console.assert(await biblioteca.registrarUsuario(crearUsuario(1, "Ana")));
+
+        const sinBibliotecario = await biblioteca.realizarPrestamoDetallado(1, 1, 1, 1);
+
+        console.assert(!sinBibliotecario.exito && sinBibliotecario.error === "BIBLIOTECARIO_NO_ENCONTRADO");
+        console.assert(await biblioteca.registrarBibliotecario(new Bibliotecario(1, "Roberto")));
+        console.assert((await biblioteca.realizarPrestamoDetallado(1, 1, 1, 1)).exito);
+
+        const fallarConexion = async (): Promise<never> => {
+            throw new Error("Sin conexión con la base de datos");
+        };
+
+        const usuariosSinConexion: RepositorioUsuarios = {
+            registrarUsuario: fallarConexion,
+            buscarUsuarioPorId: fallarConexion,
+            existeUsuario: fallarConexion,
+            obtenerUsuarios: fallarConexion,
+            consultarCantidadUsuarios: fallarConexion
+        };
+
+        const bibliotecariosSinConexion: RepositorioBibliotecarios = {
+            registrarBibliotecario: fallarConexion,
+            buscarBibliotecarioPorId: fallarConexion,
+            existeBibliotecario: fallarConexion,
+            obtenerBibliotecarios: fallarConexion,
+            consultarCantidadBibliotecarios: fallarConexion
+        };
+
+        const repositorioLibros = new RepositorioLibrosMemoria();
+        const repositorioUsuarios = new RepositorioUsuariosMemoria();
+
+        console.assert(await repositorioLibros.registrarLibro(new Libro(1, "Refactoring", "Martin Fowler")));
+        console.assert(await repositorioUsuarios.registrarUsuario(crearUsuario(1, "Ana")));
+
+        const bibliotecaSinUsuarios = new Biblioteca(73, "Biblioteca Sin Usuarios", repositorioLibros, usuariosSinConexion, new RepositorioBibliotecariosMemoria());
+
+        let mensajeUsuarios = "";
+
+        try {
+            await bibliotecaSinUsuarios.realizarPrestamoDetallado(1, 1, 1, 1);
+        } catch (error) {
+            if (error instanceof Error) {
+                mensajeUsuarios = error.message;
+            }
+        }
+
+        console.assert(mensajeUsuarios === "Sin conexión con la base de datos");
+
+        const bibliotecaSinBibliotecarios = new Biblioteca(74, "Biblioteca Sin Bibliotecarios", repositorioLibros, repositorioUsuarios, bibliotecariosSinConexion);
+
+        let mensajeBibliotecarios = "";
+
+        try {
+            await bibliotecaSinBibliotecarios.realizarPrestamoDetallado(1, 1, 1, 1);
+        } catch (error) {
+            if (error instanceof Error) {
+                mensajeBibliotecarios = error.message;
+            }
+        }
+
+        console.assert(mensajeBibliotecarios === "Sin conexión con la base de datos");
+    }
 
     console.log("===== FIN DE LAS PRUEBAS =====");
 }

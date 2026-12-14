@@ -1,4 +1,3 @@
-
 import type { Libro } from "../entidades/libro.js";
 import type { Usuario } from "../entidades/usuario.js";
 import type { Bibliotecario } from "../entidades/bibliotecario.js";
@@ -8,6 +7,7 @@ import type { Multa } from "../entidades/multa.js";
 import type { EstadoLibro } from "../entidades/detalleDevolucion.js";
 import type { RepositorioLibros } from "../interfaces/repositorioLibros.js";
 import type { RepositorioUsuarios } from "../interfaces/repositorioUsuarios.js";
+import type { RepositorioBibliotecarios } from "../interfaces/repositorioBibliotecarios.js";
 
 import type { ResumenPrestamoDTO } from
     "../dto/resumenPrestamo.js";
@@ -24,7 +24,6 @@ import type {
 
 import { Catalogo } from "../entidades/catalogo.js";
 import { RegistroPrestamos } from "../entidades/registroPrestamos.js";
-import { RegistroBibliotecarios } from "../entidades/registroBibliotecarios.js";
 
 import {
     crearPrestamo,
@@ -50,13 +49,14 @@ export class Biblioteca {
     private readonly catalogo: Catalogo;
     private readonly registroPrestamos: RegistroPrestamos;
     private readonly repositorioUsuarios: RepositorioUsuarios;
-    private readonly registroBibliotecarios: RegistroBibliotecarios;
+    private readonly repositorioBibliotecarios: RepositorioBibliotecarios;
 
     constructor(
         id: number,
         nombre: string,
         repositorioLibros: RepositorioLibros,
-        repositorioUsuarios: RepositorioUsuarios
+        repositorioUsuarios: RepositorioUsuarios,
+        repositorioBibliotecarios: RepositorioBibliotecarios
     ) {
         if (!esEnteroPositivo(id)) {
             throw new Error("El ID debe ser un entero positivo.");
@@ -78,8 +78,7 @@ export class Biblioteca {
 
         this.repositorioUsuarios = repositorioUsuarios;
 
-        this.registroBibliotecarios =
-            new RegistroBibliotecarios();
+        this.repositorioBibliotecarios = repositorioBibliotecarios;
     }
 
     public async registrarLibro(libro: Libro): Promise<boolean> {
@@ -204,48 +203,44 @@ export class Biblioteca {
         return true;
     }
 
-    public registrarBibliotecario(
-        bibliotecario: Bibliotecario
-    ): boolean {
-        return this.registroBibliotecarios
-            .registrarBibliotecario(bibliotecario);
+    public async registrarBibliotecario(bibliotecario: Bibliotecario): Promise<boolean> {
+        return this.repositorioBibliotecarios.registrarBibliotecario(bibliotecario);
     }
 
-    public buscarBibliotecarioPorId(
-        id: number
-    ): Bibliotecario | undefined {
-        return this.registroBibliotecarios
-            .buscarBibliotecarioPorId(id);
+    public async buscarBibliotecarioPorId(id: number): Promise<Bibliotecario | undefined> {
+        return this.repositorioBibliotecarios.buscarBibliotecarioPorId(id);
     }
 
-    public existeBibliotecario(id: number): boolean {
-        return this.registroBibliotecarios
-            .existeBibliotecario(id);
+    public async existeBibliotecario(id: number): Promise<boolean> {
+        return this.repositorioBibliotecarios.existeBibliotecario(id);
     }
 
-    public obtenerBibliotecarios(): Bibliotecario[] {
-        return this.registroBibliotecarios
-            .obtenerBibliotecarios();
+    public async obtenerBibliotecarios(): Promise<Bibliotecario[]> {
+        return this.repositorioBibliotecarios.obtenerBibliotecarios();
     }
 
-    public consultarCantidadBibliotecarios(): number {
-        return this.registroBibliotecarios
-            .consultarCantidadBibliotecarios();
+    public async consultarCantidadBibliotecarios(): Promise<number> {
+        return this.repositorioBibliotecarios.consultarCantidadBibliotecarios();
     }
 
-    public obtenerBibliotecariosActivos(): Bibliotecario[] {
-        return this.registroBibliotecarios
-            .obtenerBibliotecariosActivos();
+    public async obtenerBibliotecariosActivos(): Promise<Bibliotecario[]> {
+        const bibliotecarios = await this.obtenerBibliotecarios();
+
+        return bibliotecarios.filter(
+            bibliotecario => bibliotecario.estaActivo()
+        );
     }
 
-    public obtenerBibliotecariosInactivos(): Bibliotecario[] {
-        return this.registroBibliotecarios
-            .obtenerBibliotecariosInactivos();
+    public async obtenerBibliotecariosInactivos(): Promise<Bibliotecario[]> {
+        const bibliotecarios = await this.obtenerBibliotecarios();
+
+        return bibliotecarios.filter(
+            bibliotecario => !bibliotecario.estaActivo()
+        );
     }
 
-    public activarBibliotecario(id: number): boolean {
-        const bibliotecario =
-            this.buscarBibliotecarioPorId(id);
+    public async activarBibliotecario(id: number): Promise<boolean> {
+        const bibliotecario = await this.buscarBibliotecarioPorId(id);
 
         if (bibliotecario === undefined) {
             return false;
@@ -254,9 +249,8 @@ export class Biblioteca {
         return bibliotecario.activar();
     }
 
-    public desactivarBibliotecario(id: number): boolean {
-        const bibliotecario =
-            this.buscarBibliotecarioPorId(id);
+    public async desactivarBibliotecario(id: number): Promise<boolean> {
+        const bibliotecario = await this.buscarBibliotecarioPorId(id);
 
         if (bibliotecario === undefined) {
             return false;
@@ -544,20 +538,19 @@ export class Biblioteca {
             );
         }
 
-        const libro = await this.buscarLibroPorId(idLibro);
+        const [libro, usuario, bibliotecario] = await Promise.all([
+            this.buscarLibroPorId(idLibro),
+            this.buscarUsuarioPorId(idUsuario),
+            this.buscarBibliotecarioPorId(idBibliotecario)
+        ]);
 
         if (libro === undefined) {
             return crearFallo("LIBRO_NO_ENCONTRADO");
         }
 
-        const usuario = await this.buscarUsuarioPorId(idUsuario);
-
         if (usuario === undefined) {
             return crearFallo("USUARIO_NO_ENCONTRADO");
         }
-
-        const bibliotecario =
-            this.buscarBibliotecarioPorId(idBibliotecario);
 
         if (bibliotecario === undefined) {
             return crearFallo(

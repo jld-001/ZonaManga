@@ -11,11 +11,6 @@ import { prestarLibro } from "./servicios/funcionesPrestamos.js";
 import { Biblioteca } from "./servicios/biblioteca.js";
 import { crearBibliotecaEnMemoria } from "./servicios/fabricaBiblioteca.js";
 
-import { RegistroBibliotecarios } from
-    "./entidades/registroBibliotecarios.js";
-
-
-
 import {
     crearPrestamo,
     finalizarPrestamo
@@ -140,6 +135,8 @@ import type { RepositorioLibros } from "./interfaces/repositorioLibros.js";
 import { RepositorioLibrosMemoria } from "./repositorios/repositorioLibrosMemoria.js";
 import type { RepositorioUsuarios } from "./interfaces/repositorioUsuarios.js";
 import { RepositorioUsuariosMemoria } from "./repositorios/repositorioUsuariosMemoria.js";
+import type { RepositorioBibliotecarios } from "./interfaces/repositorioBibliotecarios.js";
+import { RepositorioBibliotecariosMemoria } from "./repositorios/repositorioBibliotecariosMemoria.js";
 import { esTextoFechaValida } from "./utilidades/typeGuards.js";
 
 
@@ -3455,11 +3452,11 @@ class PersonaPrueba extends Persona {
         // Registrar bibliotecarios.
 
         console.assert(
-            biblioteca.registrarBibliotecario(bibliotecario1)
+            await biblioteca.registrarBibliotecario(bibliotecario1)
         );
 
         console.assert(
-            biblioteca.registrarBibliotecario(bibliotecario2)
+            await biblioteca.registrarBibliotecario(bibliotecario2)
         );
 
 
@@ -3472,7 +3469,7 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.registrarBibliotecario(
+            await biblioteca.registrarBibliotecario(
                 new Bibliotecario(1, "Otro empleado")
             ) === false
         );
@@ -3533,13 +3530,13 @@ class PersonaPrueba extends Persona {
 
         // Bibliotecario inactivo.
 
-        console.assert(biblioteca.desactivarBibliotecario(2));
+        console.assert(await biblioteca.desactivarBibliotecario(2));
 
         console.assert(
             await biblioteca.realizarPrestamo(2, 2, 2, 2) === null
         );
 
-        console.assert(biblioteca.activarBibliotecario(2));
+        console.assert(await biblioteca.activarBibliotecario(2));
 
 
         // Verificar que los rechazos no alteraron el estado.
@@ -3632,7 +3629,7 @@ class PersonaPrueba extends Persona {
 
         console.log(
             "Bibliotecarios:",
-            biblioteca.consultarCantidadBibliotecarios()
+            await biblioteca.consultarCantidadBibliotecarios()
         );
 
         console.log(
@@ -3684,7 +3681,7 @@ class PersonaPrueba extends Persona {
         console.assert(await biblioteca.registrarUsuario(usuario2));
 
         console.assert(
-            biblioteca.registrarBibliotecario(bibliotecario)
+            await biblioteca.registrarBibliotecario(bibliotecario)
         );
 
         const prestamo1 = await biblioteca.realizarPrestamo(
@@ -3800,7 +3797,7 @@ class PersonaPrueba extends Persona {
         console.assert(await biblioteca.suspenderUsuario(2));
 
         console.assert(
-            biblioteca.desactivarBibliotecario(1)
+            await biblioteca.desactivarBibliotecario(1)
         );
 
         console.assert(
@@ -3894,7 +3891,7 @@ class PersonaPrueba extends Persona {
 
         console.table(estadisticas);
 
-        console.assert(biblioteca.activarBibliotecario(1));
+        console.assert(await biblioteca.activarBibliotecario(1));
 
         console.assert(
             await biblioteca.realizarPrestamo(4, 1, 1, 1) !== null
@@ -3984,7 +3981,7 @@ class PersonaPrueba extends Persona {
         console.assert(await biblioteca.registrarUsuario(carlos));
 
         console.assert(
-            biblioteca.registrarBibliotecario(bibliotecario)
+            await biblioteca.registrarBibliotecario(bibliotecario)
         );
 
         console.assert(
@@ -4495,7 +4492,7 @@ class PersonaPrueba extends Persona {
         console.assert(await biblioteca.registrarUsuario(usuario));
 
         console.assert(
-            biblioteca.registrarBibliotecario(bibliotecario)
+            await biblioteca.registrarBibliotecario(bibliotecario)
         );
 
         const prestamo = await biblioteca.realizarPrestamo(
@@ -4705,7 +4702,7 @@ class PersonaPrueba extends Persona {
         console.assert(await biblioteca.registrarUsuario(usuario));
 
         console.assert(
-            biblioteca.registrarBibliotecario(bibliotecario)
+            await biblioteca.registrarBibliotecario(bibliotecario)
         );
 
         const prestamo = await biblioteca.realizarPrestamo(
@@ -4946,7 +4943,7 @@ class PersonaPrueba extends Persona {
         console.assert(await biblioteca.registrarUsuario(usuario));
 
         console.assert(
-            biblioteca.registrarBibliotecario(bibliotecario)
+            await biblioteca.registrarBibliotecario(bibliotecario)
         );
 
         console.assert(
@@ -5026,7 +5023,7 @@ class PersonaPrueba extends Persona {
         console.assert(await biblioteca.registrarLibro(libro));
 
         console.assert(
-            biblioteca.registrarBibliotecario(bibliotecario)
+            await biblioteca.registrarBibliotecario(bibliotecario)
         );
 
         const prestamo = await biblioteca.realizarPrestamo(
@@ -5491,7 +5488,7 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.registrarBibliotecario(bibliotecario)
+            await biblioteca.registrarBibliotecario(bibliotecario)
         );
 
         console.assert(await biblioteca.registrarLibro(libro1));
@@ -5881,7 +5878,7 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.registrarBibliotecario(bibliotecario)
+            await biblioteca.registrarBibliotecario(bibliotecario)
         );
 
         console.assert(await biblioteca.registrarLibro(libro1));
@@ -7037,8 +7034,10 @@ class PersonaPrueba extends Persona {
 
         console.log("===== REGISTRO DE BIBLIOTECARIOS =====");
 
-        const registroBibliotecarios =
-            new RegistroBibliotecarios();
+        const bibliotecaBibliotecarios = crearBibliotecaEnMemoria(
+            1,
+            "Biblioteca de bibliotecarios"
+        );
 
         const bibliotecario1 =
             new Bibliotecario(1, "Roberto");
@@ -7047,60 +7046,63 @@ class PersonaPrueba extends Persona {
             new Bibliotecario(2, "Sofia");
 
         console.assert(
-            registroBibliotecarios.registrarBibliotecario(
+            await bibliotecaBibliotecarios.registrarBibliotecario(
                 bibliotecario1
             )
         );
 
         console.assert(
-            registroBibliotecarios.registrarBibliotecario(
+            await bibliotecaBibliotecarios.registrarBibliotecario(
                 bibliotecario2
             )
         );
 
         console.assert(
-            !registroBibliotecarios.registrarBibliotecario(
+            !await bibliotecaBibliotecarios.registrarBibliotecario(
                 bibliotecario1
             )
         );
 
         console.assert(
-            registroBibliotecarios.existeBibliotecario(1)
+            await bibliotecaBibliotecarios.existeBibliotecario(1)
         );
 
         console.assert(
-            registroBibliotecarios.buscarBibliotecarioPorId(1)
+            await bibliotecaBibliotecarios.buscarBibliotecarioPorId(1)
             === bibliotecario1
         );
 
         console.assert(
-            registroBibliotecarios.consultarCantidadBibliotecarios()
+            await bibliotecaBibliotecarios.consultarCantidadBibliotecarios()
             === 2
         );
 
         console.assert(bibliotecario2.desactivar());
 
         console.assert(
-            registroBibliotecarios.obtenerBibliotecariosActivos()
+            (await bibliotecaBibliotecarios.obtenerBibliotecariosActivos())
                 .length === 1
         );
 
         console.assert(
-            registroBibliotecarios.obtenerBibliotecariosInactivos()
+            (await bibliotecaBibliotecarios.obtenerBibliotecariosInactivos())
                 .length === 1
         );
 
         console.assert(
             JSON.stringify(
-                registroBibliotecarios.obtenerIdsBibliotecarios()
+                (await bibliotecaBibliotecarios.obtenerBibliotecarios())
+                    .map(bibliotecario => bibliotecario.id)
             ) === JSON.stringify([1, 2])
         );
 
         console.log(
             "Bibliotecarios activos:",
-            registroBibliotecarios.obtenerBibliotecariosActivos()
+            (await bibliotecaBibliotecarios.obtenerBibliotecariosActivos())
                 .map(bibliotecario => bibliotecario.nombre)
         );
+
+        console.log("===== SERVICIO DE ENTIDADES =====");
 
         console.log("===== SERVICIO DE ENTIDADES =====");
 
@@ -7164,7 +7166,7 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.registrarBibliotecario(bibliotecario1)
+            await biblioteca.registrarBibliotecario(bibliotecario1)
         );
 
         console.assert(
@@ -7998,7 +8000,7 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.registrarBibliotecario(bibliotecario)
+            await biblioteca.registrarBibliotecario(bibliotecario)
         );
 
         console.assert(
@@ -8187,7 +8189,7 @@ class PersonaPrueba extends Persona {
         );
 
         console.assert(
-            biblioteca.registrarBibliotecario(bibliotecario)
+            await biblioteca.registrarBibliotecario(bibliotecario)
         );
 
         console.assert(await biblioteca.registrarLibro(libro1));
@@ -10837,7 +10839,7 @@ class PersonaPrueba extends Persona {
         console.log("Pruebas 67.2 - Biblioteca con repositorio inyectado");
 
         const repositorio = new RepositorioLibrosMemoria();
-        const biblioteca = new Biblioteca(67, "Biblioteca Repositorio", repositorio, new RepositorioUsuariosMemoria());
+        const biblioteca = new Biblioteca(67, "Biblioteca Repositorio", repositorio, new RepositorioUsuariosMemoria(), new RepositorioBibliotecariosMemoria());
         const libro = new Libro(1, "Domain-Driven Design", "Eric Evans");
 
         console.assert(await biblioteca.registrarLibro(libro));
@@ -10894,8 +10896,7 @@ class PersonaPrueba extends Persona {
             consultarCantidadLibros: fallarConexion
         };
 
-        const bibliotecaSinConexion = new Biblioteca(71, "Biblioteca Sin Conexión", repositorioSinConexion, new RepositorioUsuariosMemoria());
-
+        const bibliotecaSinConexion = new Biblioteca(71, "Biblioteca Sin Conexión", repositorioSinConexion, new RepositorioUsuariosMemoria(), new RepositorioBibliotecariosMemoria());
         let mensajeBusqueda = "";
 
         try {
@@ -10959,6 +10960,137 @@ class PersonaPrueba extends Persona {
 
         console.assert(!await repositorio.registrarUsuario({ id: 0 } as unknown as Usuario));
         console.assert(await repositorio.consultarCantidadUsuarios() === 1);
+    }
+    {
+        console.log("Pruebas 70.1 - Repositorio de bibliotecarios en memoria");
+
+        const repositorio: RepositorioBibliotecarios = new RepositorioBibliotecariosMemoria();
+        const bibliotecario = new Bibliotecario(1, "Roberto");
+
+        console.assert(await repositorio.consultarCantidadBibliotecarios() === 0);
+        console.assert(await repositorio.registrarBibliotecario(bibliotecario));
+        console.assert(!await repositorio.registrarBibliotecario(bibliotecario));
+        console.assert(await repositorio.existeBibliotecario(1));
+        console.assert(!await repositorio.existeBibliotecario(2));
+        console.assert(await repositorio.buscarBibliotecarioPorId(1) === bibliotecario);
+        console.assert(await repositorio.buscarBibliotecarioPorId(2) === undefined);
+        console.assert(await repositorio.consultarCantidadBibliotecarios() === 1);
+
+        const bibliotecarios = await repositorio.obtenerBibliotecarios();
+
+        console.assert(bibliotecarios.length === 1);
+        console.assert(bibliotecarios[0] === bibliotecario);
+
+        bibliotecarios.pop();
+
+        console.assert(await repositorio.consultarCantidadBibliotecarios() === 1);
+
+        console.assert(!await repositorio.registrarBibliotecario({ id: 0 } as unknown as Bibliotecario));
+        console.assert(await repositorio.consultarCantidadBibliotecarios() === 1);
+    }
+    {
+        console.log("Pruebas 70.2 - Orden de fallos y rechazos del préstamo detallado");
+
+        const biblioteca = crearBibliotecaEnMemoria(72, "Biblioteca Orden");
+
+        const sinLibro = await biblioteca.realizarPrestamoDetallado(1, 1, 1, 1);
+
+        console.assert(!sinLibro.exito && sinLibro.error === "LIBRO_NO_ENCONTRADO");
+        console.assert(await biblioteca.registrarLibro(new Libro(1, "Refactoring", "Martin Fowler")));
+
+        const sinUsuario = await biblioteca.realizarPrestamoDetallado(1, 1, 1, 1);
+
+        console.assert(!sinUsuario.exito && sinUsuario.error === "USUARIO_NO_ENCONTRADO");
+        console.assert(await biblioteca.registrarUsuario(crearUsuario(1, "Ana")));
+
+        const sinBibliotecario = await biblioteca.realizarPrestamoDetallado(1, 1, 1, 1);
+
+        console.assert(!sinBibliotecario.exito && sinBibliotecario.error === "BIBLIOTECARIO_NO_ENCONTRADO");
+        console.assert(await biblioteca.registrarBibliotecario(new Bibliotecario(1, "Roberto")));
+        console.assert((await biblioteca.realizarPrestamoDetallado(1, 1, 1, 1)).exito);
+
+        const fallarConexion = async (): Promise<never> => {
+            throw new Error("Sin conexión con la base de datos");
+        };
+
+        const usuariosSinConexion: RepositorioUsuarios = {
+            registrarUsuario: fallarConexion,
+            buscarUsuarioPorId: fallarConexion,
+            existeUsuario: fallarConexion,
+            obtenerUsuarios: fallarConexion,
+            consultarCantidadUsuarios: fallarConexion
+        };
+
+        const bibliotecariosSinConexion: RepositorioBibliotecarios = {
+            registrarBibliotecario: fallarConexion,
+            buscarBibliotecarioPorId: fallarConexion,
+            existeBibliotecario: fallarConexion,
+            obtenerBibliotecarios: fallarConexion,
+            consultarCantidadBibliotecarios: fallarConexion
+        };
+
+        const repositorioLibros = new RepositorioLibrosMemoria();
+        const repositorioUsuarios = new RepositorioUsuariosMemoria();
+
+        console.assert(await repositorioLibros.registrarLibro(new Libro(1, "Refactoring", "Martin Fowler")));
+        console.assert(await repositorioUsuarios.registrarUsuario(crearUsuario(1, "Ana")));
+
+        const bibliotecaSinUsuarios = new Biblioteca(73, "Biblioteca Sin Usuarios", repositorioLibros, usuariosSinConexion, new RepositorioBibliotecariosMemoria());
+
+        let mensajeUsuarios = "";
+
+        try {
+            await bibliotecaSinUsuarios.realizarPrestamoDetallado(1, 1, 1, 1);
+        } catch (error) {
+            if (error instanceof Error) {
+                mensajeUsuarios = error.message;
+            }
+        }
+
+        console.assert(mensajeUsuarios === "Sin conexión con la base de datos");
+
+        const bibliotecaSinBibliotecarios = new Biblioteca(74, "Biblioteca Sin Bibliotecarios", repositorioLibros, repositorioUsuarios, bibliotecariosSinConexion);
+
+        let mensajeBibliotecarios = "";
+
+        try {
+            await bibliotecaSinBibliotecarios.realizarPrestamoDetallado(1, 1, 1, 1);
+        } catch (error) {
+            if (error instanceof Error) {
+                mensajeBibliotecarios = error.message;
+            }
+        }
+
+        console.assert(mensajeBibliotecarios === "Sin conexión con la base de datos");
+    }
+    {
+        console.log("Pruebas 70.3 - Búsquedas a la vez en el préstamo detallado");
+
+        const fallarConexion = async (): Promise<never> => {
+            throw new Error("Sin conexión con la base de datos");
+        };
+
+        const usuariosSinConexion: RepositorioUsuarios = {
+            registrarUsuario: fallarConexion,
+            buscarUsuarioPorId: fallarConexion,
+            existeUsuario: fallarConexion,
+            obtenerUsuarios: fallarConexion,
+            consultarCantidadUsuarios: fallarConexion
+        };
+
+        const biblioteca = new Biblioteca(75, "Biblioteca A La Vez", new RepositorioLibrosMemoria(), usuariosSinConexion, new RepositorioBibliotecariosMemoria());
+
+        let mensaje = "";
+
+        try {
+            await biblioteca.realizarPrestamoDetallado(1, 1, 1, 1);
+        } catch (error) {
+            if (error instanceof Error) {
+                mensaje = error.message;
+            }
+        }
+
+        console.assert(mensaje === "Sin conexión con la base de datos");
     }
 
     console.log("===== FIN DE LAS PRUEBAS =====");

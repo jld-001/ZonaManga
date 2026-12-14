@@ -140,6 +140,8 @@ import type { RepositorioLibros } from "./interfaces/repositorioLibros.js";
 import { RepositorioLibrosMemoria } from "./repositorios/repositorioLibrosMemoria.js";
 import type { RepositorioUsuarios } from "./interfaces/repositorioUsuarios.js";
 import { RepositorioUsuariosMemoria } from "./repositorios/repositorioUsuariosMemoria.js";
+import type { RepositorioBibliotecarios } from "./interfaces/repositorioBibliotecarios.js";
+import { RepositorioBibliotecariosMemoria } from "./repositorios/repositorioBibliotecariosMemoria.js";
 import { esTextoFechaValida } from "./utilidades/typeGuards.js";
 
 
@@ -10959,6 +10961,33 @@ class PersonaPrueba extends Persona {
 
         console.assert(!await repositorio.registrarUsuario({ id: 0 } as unknown as Usuario));
         console.assert(await repositorio.consultarCantidadUsuarios() === 1);
+    }
+    {
+        console.log("Pruebas 70.1 - Repositorio de bibliotecarios en memoria");
+
+        const repositorio: RepositorioBibliotecarios = new RepositorioBibliotecariosMemoria();
+        const bibliotecario = new Bibliotecario(1, "Roberto");
+
+        console.assert(await repositorio.consultarCantidadBibliotecarios() === 0);
+        console.assert(await repositorio.registrarBibliotecario(bibliotecario));
+        console.assert(!await repositorio.registrarBibliotecario(bibliotecario));
+        console.assert(await repositorio.existeBibliotecario(1));
+        console.assert(!await repositorio.existeBibliotecario(2));
+        console.assert(await repositorio.buscarBibliotecarioPorId(1) === bibliotecario);
+        console.assert(await repositorio.buscarBibliotecarioPorId(2) === undefined);
+        console.assert(await repositorio.consultarCantidadBibliotecarios() === 1);
+
+        const bibliotecarios = await repositorio.obtenerBibliotecarios();
+
+        console.assert(bibliotecarios.length === 1);
+        console.assert(bibliotecarios[0] === bibliotecario);
+
+        bibliotecarios.pop();
+
+        console.assert(await repositorio.consultarCantidadBibliotecarios() === 1);
+
+        console.assert(!await repositorio.registrarBibliotecario({ id: 0 } as unknown as Bibliotecario));
+        console.assert(await repositorio.consultarCantidadBibliotecarios() === 1);
     }
 
     console.log("===== FIN DE LAS PRUEBAS =====");

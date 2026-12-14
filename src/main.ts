@@ -11063,6 +11063,35 @@ class PersonaPrueba extends Persona {
 
         console.assert(mensajeBibliotecarios === "Sin conexión con la base de datos");
     }
+    {
+        console.log("Pruebas 70.3 - Búsquedas a la vez en el préstamo detallado");
+
+        const fallarConexion = async (): Promise<never> => {
+            throw new Error("Sin conexión con la base de datos");
+        };
+
+        const usuariosSinConexion: RepositorioUsuarios = {
+            registrarUsuario: fallarConexion,
+            buscarUsuarioPorId: fallarConexion,
+            existeUsuario: fallarConexion,
+            obtenerUsuarios: fallarConexion,
+            consultarCantidadUsuarios: fallarConexion
+        };
+
+        const biblioteca = new Biblioteca(75, "Biblioteca A La Vez", new RepositorioLibrosMemoria(), usuariosSinConexion, new RepositorioBibliotecariosMemoria());
+
+        let mensaje = "";
+
+        try {
+            await biblioteca.realizarPrestamoDetallado(1, 1, 1, 1);
+        } catch (error) {
+            if (error instanceof Error) {
+                mensaje = error.message;
+            }
+        }
+
+        console.assert(mensaje === "Sin conexión con la base de datos");
+    }
 
     console.log("===== FIN DE LAS PRUEBAS =====");
 }

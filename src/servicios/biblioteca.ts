@@ -1,4 +1,3 @@
-
 import type { Libro } from "../entidades/libro.js";
 import type { Usuario } from "../entidades/usuario.js";
 import type { Bibliotecario } from "../entidades/bibliotecario.js";
@@ -539,20 +538,19 @@ export class Biblioteca {
             );
         }
 
-        const libro = await this.buscarLibroPorId(idLibro);
+        const [libro, usuario, bibliotecario] = await Promise.all([
+            this.buscarLibroPorId(idLibro),
+            this.buscarUsuarioPorId(idUsuario),
+            this.buscarBibliotecarioPorId(idBibliotecario)
+        ]);
 
         if (libro === undefined) {
             return crearFallo("LIBRO_NO_ENCONTRADO");
         }
 
-        const usuario = await this.buscarUsuarioPorId(idUsuario);
-
         if (usuario === undefined) {
             return crearFallo("USUARIO_NO_ENCONTRADO");
         }
-
-        const bibliotecario =
-            await this.buscarBibliotecarioPorId(idBibliotecario);
 
         if (bibliotecario === undefined) {
             return crearFallo(

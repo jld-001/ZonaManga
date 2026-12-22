@@ -136,6 +136,9 @@ import { RepositorioLibrosMemoria } from "./repositorios/repositorioLibrosMemori
 import type { RepositorioUsuarios } from "./interfaces/repositorioUsuarios.js";
 import { RepositorioUsuariosMemoria } from "./repositorios/repositorioUsuariosMemoria.js";
 import type { RepositorioBibliotecarios } from "./interfaces/repositorioBibliotecarios.js";
+import { ListaEspera } from "./entidades/listaEspera.js";
+import type { OyenteApartado } from "./interfaces/oyenteApartado.js";
+import type { Apartado } from "./tipos/apartado.js";
 import { RepositorioBibliotecariosMemoria } from "./repositorios/repositorioBibliotecariosMemoria.js";
 import { esTextoFechaValida } from "./utilidades/typeGuards.js";
 
@@ -11091,6 +11094,209 @@ class PersonaPrueba extends Persona {
         }
 
         console.assert(mensaje === "Sin conexión con la base de datos");
+    }
+    {
+        console.log("Pruebas 71.1 - Lista de espera y avisos de apartado");
+
+        const lista = new ListaEspera();
+        const avisosCorreo: Apartado[] = [];
+        const avisosMensaje: Apartado[] = [];
+
+        const oyenteCorreo: OyenteApartado = {
+            avisarApartado: apartado => {
+                avisosCorreo.push(apartado);
+            }
+        };
+
+        const oyenteMensaje: OyenteApartado = {
+            avisarApartado: apartado => {
+                avisosMensaje.push(apartado);
+            }
+        };
+
+        lista.suscribir(oyenteCorreo);
+        lista.suscribir(oyenteMensaje);
+
+        console.assert(lista.apuntar(1, 10));
+        console.assert(lista.apuntar(1, 20));
+        console.assert(!lista.apuntar(1, 10));
+        console.assert(lista.apuntar(2, 10));
+        console.assert(lista.estaEnLista(1, 20));
+        console.assert(!lista.estaEnLista(1, 30));
+        console.assert(lista.obtenerEsperando(1).join(",") === "10,20");
+
+        lista.obtenerEsperando(1).pop();
+
+        console.assert(lista.obtenerEsperando(1).length === 2);
+
+        console.assert(lista.apartarParaElSiguiente(1, new Date("2026-12-10T10:00:00Z")));
+        console.assert(lista.buscarApartado(1)?.idUsuario === 10);
+        console.assert(lista.buscarApartado(1)?.fechaLimite.getTime() === new Date("2026-12-12T10:00:00Z").getTime());
+        console.assert(lista.obtenerEsperando(1).join(",") === "20");
+        console.assert(avisosCorreo.length === 1);
+        console.assert(avisosMensaje.length === 1);
+        console.assert(avisosCorreo[0]?.idLibro === 1);
+        console.assert(avisosCorreo[0]?.idUsuario === 10);
+
+        lista.buscarApartado(1)?.fechaLimite.setFullYear(2030);
+
+        console.assert(lista.buscarApartado(1)?.fechaLimite.getTime() === new Date("2026-12-12T10:00:00Z").getTime());
+
+        console.assert(lista.apartarParaElSiguiente(2, new Date("2026-12-11T10:00:00Z")));
+
+        lista.revisarApartadosVencidos(new Date("2026-12-12T09:59:59Z"));
+
+        console.assert(lista.buscarApartado(1)?.idUsuario === 10);
+        console.assert(avisosCorreo.length === 2);
+
+        lista.revisarApartadosVencidos(new Date("2026-12-12T10:00:00Z"));
+
+        console.assert(lista.buscarApartado(1)?.idUsuario === 20);
+        console.assert(lista.buscarApartado(1)?.fechaLimite.getTime() === new Date("2026-12-14T10:00:00Z").getTime());
+        console.assert(lista.buscarApartado(2)?.idUsuario === 10);
+        console.assert(lista.obtenerEsperando(1).length === 0);
+        console.assert(avisosMensaje.length === 3);
+        console.assert(avisosMensaje[2]?.idUsuario === 20);
+
+        lista.revisarApartadosVencidos(new Date("2026-12-14T10:00:00Z"));
+
+        console.assert(lista.buscarApartado(1) === undefined);
+        console.assert(lista.buscarApartado(2) === undefined);
+        console.assert(avisosCorreo.length === 3);
+
+        console.assert(!lista.apartarParaElSiguiente(3, new Date("2026-12-10T10:00:00Z")));
+        console.assert(lista.buscarApartado(3) === undefined);
+        console.assert(avisosCorreo.length === 3);
+
+        console.assert(lista.apuntar(2, 30));
+        console.assert(lista.apartarParaElSiguiente(2, new Date("2026-12-15T10:00:00Z")));
+        console.assert(lista.retirarApartado(2));
+        console.assert(lista.buscarApartado(2) === undefined);
+        console.assert(!lista.retirarApartado(2));
+    }
+    {
+        console.log("Pruebas 71.2 - Apuntarse en la lista de espera");
+
+        const biblioteca = crearBibliotecaEnMemoria(76, "Biblioteca Espera");
+
+        const idInvalido = await biblioteca.apuntarEnListaEspera(0, 1);
+
+        console.assert(!idInvalido.exito && idInvalido.error === "ID_INVALIDO");
+
+        const sinLibro = await biblioteca.apuntarEnListaEspera(1, 1);
+
+        console.assert(!sinLibro.exito && sinLibro.error === "LIBRO_NO_ENCONTRADO");
+        console.assert(await biblioteca.registrarLibro(new Libro(1, "Refactoring", "Martin Fowler")));
+
+        const sinUsuario = await biblioteca.apuntarEnListaEspera(1, 1);
+
+        console.assert(!sinUsuario.exito && sinUsuario.error === "USUARIO_NO_ENCONTRADO");
+        console.assert(await biblioteca.registrarUsuario(crearUsuario(1, "Ana")));
+        console.assert(await biblioteca.registrarUsuario(crearUsuario(2, "Pedro")));
+        console.assert(await biblioteca.registrarUsuario(crearUsuario(3, "Luis")));
+        console.assert(await biblioteca.registrarBibliotecario(new Bibliotecario(1, "Roberto")));
+
+        const disponible = await biblioteca.apuntarEnListaEspera(1, 2);
+
+        console.assert(!disponible.exito && disponible.error === "LIBRO_DISPONIBLE");
+        console.assert((await biblioteca.realizarPrestamoDetallado(1, 1, 1, 1)).exito);
+
+        const prestadoAlUsuario = await biblioteca.apuntarEnListaEspera(1, 1);
+
+        console.assert(!prestadoAlUsuario.exito && prestadoAlUsuario.error === "LIBRO_PRESTADO_AL_USUARIO");
+        console.assert((await biblioteca.apuntarEnListaEspera(1, 2)).exito);
+
+        const yaEnLista = await biblioteca.apuntarEnListaEspera(1, 2);
+
+        console.assert(!yaEnLista.exito && yaEnLista.error === "YA_EN_LISTA_ESPERA");
+        console.assert(await biblioteca.suspenderUsuario(3));
+
+        const suspendido = await biblioteca.apuntarEnListaEspera(1, 3);
+
+        console.assert(!suspendido.exito && suspendido.error === "USUARIO_SUSPENDIDO");
+        console.assert(biblioteca.obtenerListaEspera(1).join(",") === "2");
+    }
+    {
+        console.log("Pruebas 71.3 - Devoluciones y préstamos sin lista de espera");
+
+        const biblioteca = crearBibliotecaEnMemoria(77, "Biblioteca Sin Espera");
+
+        console.assert(await biblioteca.registrarLibro(new Libro(1, "Refactoring", "Martin Fowler")));
+        console.assert(await biblioteca.registrarUsuario(crearUsuario(1, "Ana")));
+        console.assert(await biblioteca.registrarUsuario(crearUsuario(2, "Pedro")));
+        console.assert(await biblioteca.registrarBibliotecario(new Bibliotecario(1, "Roberto")));
+        console.assert((await biblioteca.realizarPrestamoDetallado(1, 1, 1, 1)).exito);
+
+        const noDisponible = await biblioteca.realizarPrestamoDetallado(2, 1, 2, 1);
+
+        console.assert(!noDisponible.exito && noDisponible.error === "LIBRO_NO_DISPONIBLE");
+        console.assert(biblioteca.finalizarPrestamo(1, "Bueno"));
+        console.assert(!biblioteca.finalizarPrestamo(1, "Bueno"));
+        console.assert(!biblioteca.finalizarPrestamo(99, "Bueno"));
+        console.assert((await biblioteca.realizarPrestamoDetallado(2, 1, 2, 1)).exito);
+    }
+    {
+        console.log("Pruebas 71.4 - Apartar al devolver y avisar");
+
+        const biblioteca = crearBibliotecaEnMemoria(78, "Biblioteca Apartados");
+        const avisos: Apartado[] = [];
+
+        biblioteca.suscribirAvisosApartado({
+            avisarApartado: apartado => {
+                avisos.push(apartado);
+            }
+        });
+
+        console.assert(await biblioteca.registrarLibro(new Libro(1, "Refactoring", "Martin Fowler")));
+        console.assert(await biblioteca.registrarUsuario(crearUsuario(1, "Ana")));
+        console.assert(await biblioteca.registrarUsuario(crearUsuario(2, "Pedro")));
+        console.assert(await biblioteca.registrarUsuario(crearUsuario(3, "Luis")));
+        console.assert(await biblioteca.registrarBibliotecario(new Bibliotecario(1, "Roberto")));
+        console.assert((await biblioteca.realizarPrestamoDetallado(1, 1, 1, 1, new Date("2026-12-01T10:00:00Z"))).exito);
+        console.assert((await biblioteca.apuntarEnListaEspera(1, 2)).exito);
+        console.assert((await biblioteca.apuntarEnListaEspera(1, 3)).exito);
+        console.assert(biblioteca.finalizarPrestamo(1, "Bueno", "", new Date("2026-12-05T10:00:00Z")));
+        console.assert(avisos.length === 1);
+        console.assert(avisos[0]?.idLibro === 1);
+        console.assert(avisos[0]?.idUsuario === 2);
+        console.assert(avisos[0]?.fechaLimite.getTime() === new Date("2026-12-07T10:00:00Z").getTime());
+        console.assert(biblioteca.obtenerListaEspera(1).join(",") === "3");
+
+        const paraOtro = await biblioteca.realizarPrestamoDetallado(2, 1, 3, 1, new Date("2026-12-06T10:00:00Z"));
+
+        console.assert(!paraOtro.exito && paraOtro.error === "LIBRO_APARTADO");
+
+        const pedroApuntado = await biblioteca.apuntarEnListaEspera(1, 2);
+
+        console.assert(!pedroApuntado.exito && pedroApuntado.error === "LIBRO_DISPONIBLE");
+        console.assert((await biblioteca.apuntarEnListaEspera(1, 1)).exito);
+        console.assert(biblioteca.obtenerListaEspera(1).join(",") === "3,1");
+
+        biblioteca.revisarApartadosVencidos(new Date("2026-12-07T09:59:59Z"));
+
+        console.assert(avisos.length === 1);
+
+        biblioteca.revisarApartadosVencidos(new Date("2026-12-07T10:00:00Z"));
+
+        console.assert(avisos.length === 2);
+        console.assert(avisos[1]?.idUsuario === 3);
+
+        const pedroTarde = await biblioteca.realizarPrestamoDetallado(2, 1, 2, 1, new Date("2026-12-08T10:00:00Z"));
+
+        console.assert(!pedroTarde.exito && pedroTarde.error === "LIBRO_APARTADO");
+        console.assert((await biblioteca.realizarPrestamoDetallado(3, 1, 3, 1, new Date("2026-12-08T10:00:00Z"))).exito);
+
+        biblioteca.revisarApartadosVencidos(new Date("2026-12-09T10:00:00Z"));
+
+        console.assert(avisos.length === 2);
+        console.assert(biblioteca.finalizarPrestamo(3, "Bueno", "", new Date("2026-12-10T10:00:00Z")));
+        console.assert(avisos.length === 3);
+        console.assert(avisos[2]?.idUsuario === 1);
+        console.assert((await biblioteca.realizarPrestamoDetallado(4, 1, 1, 1, new Date("2026-12-11T10:00:00Z"))).exito);
+        console.assert(biblioteca.obtenerListaEspera(1).length === 0);
+        console.assert(biblioteca.finalizarPrestamo(4, "Bueno", "", new Date("2026-12-12T10:00:00Z")));
+        console.assert(avisos.length === 3);
+        console.assert((await biblioteca.realizarPrestamoDetallado(5, 1, 2, 1, new Date("2026-12-12T11:00:00Z"))).exito);
     }
 
     console.log("===== FIN DE LAS PRUEBAS =====");

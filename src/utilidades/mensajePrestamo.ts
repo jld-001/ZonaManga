@@ -43,6 +43,9 @@ export function obtenerMensajeErrorPrestamo(
         case "LIBRO_NO_DISPONIBLE":
             return "El libro no está disponible.";
 
+        case "LIBRO_APARTADO":
+            return "El libro está apartado para otro usuario.";
+
         case "FECHA_INVALIDA":
             return "La fecha del préstamo no es válida.";
 

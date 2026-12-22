@@ -8,6 +8,7 @@ import type { EstadoLibro } from "../entidades/detalleDevolucion.js";
 import type { RepositorioLibros } from "../interfaces/repositorioLibros.js";
 import type { RepositorioUsuarios } from "../interfaces/repositorioUsuarios.js";
 import type { RepositorioBibliotecarios } from "../interfaces/repositorioBibliotecarios.js";
+import type { OyenteApartado } from "../interfaces/oyenteApartado.js";
 
 import type { ResumenPrestamoDTO } from
     "../dto/resumenPrestamo.js";
@@ -21,7 +22,6 @@ import type { ReporteDevolucionDTO } from
 import type {
     ResultadoRealizacionPrestamo
 } from "../tipos/resultadoPrestamo.js";
-
 import type { ResultadoListaEspera } from "../tipos/resultadoListaEspera.js";
 
 import { Catalogo } from "../entidades/catalogo.js";
@@ -48,6 +48,7 @@ export class Biblioteca {
 
     public readonly id: number;
     public readonly nombre: string;
+
     private readonly catalogo: Catalogo;
     private readonly registroPrestamos: RegistroPrestamos;
     private readonly listaEspera = new ListaEspera();
@@ -341,12 +342,23 @@ export class Biblioteca {
             return false;
         }
 
-        return finalizarPrestamo(
-            prestamo,
-            estadoLibro,
-            observaciones,
+        if (
+            !finalizarPrestamo(
+                prestamo,
+                estadoLibro,
+                observaciones,
+                fechaDevolucion
+            )
+        ) {
+            return false;
+        }
+
+        this.listaEspera.apartarParaElSiguiente(
+            prestamo.libro.id,
             fechaDevolucion
         );
+
+        return true;
     }
 
     public consultarCantidadPrestamosFinalizados(): number {
@@ -571,6 +583,12 @@ export class Biblioteca {
             return crearFallo("LIBRO_NO_DISPONIBLE");
         }
 
+        const apartado = this.listaEspera.buscarApartado(idLibro);
+
+        if (apartado !== undefined && apartado.idUsuario !== idUsuario) {
+            return crearFallo("LIBRO_APARTADO");
+        }
+
         const evaluacion =
             usuario.evaluarSolicitudPrestamo();
 
@@ -593,7 +611,19 @@ export class Biblioteca {
             );
         }
 
+        if (apartado !== undefined) {
+            this.listaEspera.retirarApartado(idLibro);
+        }
+
         return crearExito(prestamo);
+    }
+
+    public suscribirAvisosApartado(oyente: OyenteApartado): void {
+        this.listaEspera.suscribir(oyente);
+    }
+
+    public revisarApartadosVencidos(fecha: Date): void {
+        this.listaEspera.revisarApartadosVencidos(fecha);
     }
 
     public obtenerListaEspera(idLibro: number): number[] {

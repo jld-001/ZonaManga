@@ -11298,6 +11298,128 @@ class PersonaPrueba extends Persona {
         console.assert(avisos.length === 3);
         console.assert((await biblioteca.realizarPrestamoDetallado(5, 1, 2, 1, new Date("2026-12-12T11:00:00Z"))).exito);
     }
+    {
+        console.log("Pruebas 73.1 - Estado del prestamo");
+
+        const biblioteca = crearBibliotecaEnMemoria(79, "Biblioteca Estados");
+
+        console.assert(await biblioteca.registrarLibro(new Libro(1, "Refactoring", "Martin Fowler")));
+        console.assert(await biblioteca.registrarUsuario(crearUsuario(1, "Ana")));
+        console.assert(await biblioteca.registrarBibliotecario(new Bibliotecario(1, "Roberto")));
+        console.assert((await biblioteca.realizarPrestamoDetallado(1, 1, 1, 1, new Date("2026-12-01T10:00:00Z"))).exito);
+
+        const prestamo = biblioteca.buscarPrestamoPorId(1);
+
+        console.assert(prestamo?.estaFinalizado() === false);
+        console.assert(prestamo?.obtenerEstado() === "Activo");
+        console.assert(biblioteca.finalizarPrestamo(1, "Bueno", "", new Date("2026-12-05T10:00:00Z")));
+        console.assert(prestamo?.estaFinalizado() === true);
+        console.assert(prestamo?.obtenerEstado() === "Finalizado");
+        console.assert(biblioteca.consultarCantidadPrestamosFinalizados() === 1);
+        console.assert(biblioteca.obtenerEstadisticasPrestamos().prestamosFinalizados === 1);
+    }
+    {
+        console.log("Pruebas 73.2 - Anular un prestamo");
+
+        const registro = new RegistroPrestamos();
+        const ana = crearUsuario(1, "Ana");
+        const roberto = new Bibliotecario(1, "Roberto");
+        const fechaPrestamo = new Date("2026-12-01T10:00:00Z");
+        const fechaAnulacion = new Date("2026-12-01T10:05:00Z");
+        const anulado = crearPrestamo(1, new Libro(1, "Refactoring", "Martin Fowler"), ana, roberto, registro, fechaPrestamo);
+        const devuelto = crearPrestamo(2, new Libro(2, "Clean Code", "Robert Martin"), ana, roberto, registro, fechaPrestamo);
+
+        console.assert(anulado?.anular(fechaAnulacion, "   ") === false);
+        console.assert(anulado?.anular(new Date("invalida"), "Usuario equivocado") === false);
+        console.assert(anulado?.anular(new Date("2026-12-01T09:59:59Z"), "Usuario equivocado") === false);
+        console.assert(anulado?.obtenerEstado() === "Activo");
+        console.assert(anulado?.getDetalleAnulacion() === null);
+        console.assert(anulado?.anular(fechaAnulacion, "  Usuario equivocado  ") === true);
+        console.assert(anulado?.obtenerEstado() === "Anulado");
+        console.assert(anulado?.estaActivo() === false);
+        console.assert(anulado?.estaFinalizado() === false);
+        console.assert(anulado?.getDetalleAnulacion()?.motivo === "Usuario equivocado");
+        console.assert(anulado?.getDetalleAnulacion()?.getFechaAnulacion().getTime() === fechaAnulacion.getTime());
+        console.assert(anulado?.anular(fechaAnulacion, "Otra vez") === false);
+        console.assert(anulado?.finalizar(fechaAnulacion, "Bueno") === false);
+        console.assert(anulado?.estaVencido(new Date("2027-12-01T10:00:00Z")) === false);
+        console.assert(devuelto?.finalizar(fechaAnulacion, "Bueno") === true);
+        console.assert(devuelto?.anular(fechaAnulacion, "Tarde") === false);
+        console.assert(devuelto?.obtenerEstado() === "Finalizado");
+        console.assert(registro.obtenerPrestamosFinalizados().length === 1);
+        console.assert(registro.obtenerReportesDevoluciones().length === 1);
+        console.assert(registro.obtenerEstadisticasGenerales().totalPrestamos === 1);
+        console.assert(registro.contabilizarPrestamosPorLibro()[1] === undefined);
+        console.assert(registro.contabilizarPrestamosPorLibro()[2] === 1);
+        console.assert(registro.todosLosPrestamosSonConsistentes());
+
+        const resumenes = registro.obtenerResumenHistorialUsuario(ana);
+        const reporte = ServicioReportes.generarReporte(resumenes, registro.obtenerReportesDevoluciones());
+
+        console.assert(resumenes.map(resumen => resumen.estado).join(",") === "Anulado,Finalizado");
+        console.assert(reporte.totalPrestamos === 1);
+        console.assert(reporte.prestamosPorEstado.Anulado === 1);
+        console.assert(ServicioReportes.agruparPrestamosPorEstado(resumenes).Anulado.length === 1);
+    }
+    {
+        console.log("Pruebas 73.3 - Anular desde Biblioteca");
+
+        const biblioteca = crearBibliotecaEnMemoria(80, "Biblioteca Anulaciones");
+        const avisos: Apartado[] = [];
+
+        biblioteca.suscribirAvisosApartado({
+            avisarApartado: apartado => {
+                avisos.push(apartado);
+            }
+        });
+
+        console.assert(await biblioteca.registrarLibro(new Libro(1, "Refactoring", "Martin Fowler")));
+        console.assert(await biblioteca.registrarUsuario(crearUsuario(1, "Ana")));
+        console.assert(await biblioteca.registrarUsuario(crearUsuario(2, "Pedro")));
+        console.assert(await biblioteca.registrarUsuario(crearUsuario(3, "Luis")));
+        console.assert(await biblioteca.registrarBibliotecario(new Bibliotecario(1, "Roberto")));
+        console.assert((await biblioteca.realizarPrestamoDetallado(1, 1, 2, 1, new Date("2026-12-01T10:00:00Z"))).exito);
+
+        const noExiste = biblioteca.anularPrestamo(99, "Usuario equivocado", new Date("2026-12-01T10:05:00Z"));
+        const sinMotivo = biblioteca.anularPrestamo(1, "   ", new Date("2026-12-01T10:05:00Z"));
+        const fechaAnterior = biblioteca.anularPrestamo(1, "Usuario equivocado", new Date("2026-12-01T09:59:59Z"));
+
+        console.assert(!noExiste.exito && noExiste.error === "PRESTAMO_NO_ENCONTRADO");
+        console.assert(!sinMotivo.exito && sinMotivo.error === "MOTIVO_INVALIDO");
+        console.assert(!fechaAnterior.exito && fechaAnterior.error === "FECHA_INVALIDA");
+        console.assert(biblioteca.libroTienePrestamoActivo(1));
+        console.assert(biblioteca.anularPrestamo(1, "Usuario equivocado", new Date("2026-12-01T10:05:00Z")).exito);
+
+        const otraVez = biblioteca.anularPrestamo(1, "Usuario equivocado", new Date("2026-12-01T10:06:00Z"));
+
+        console.assert(!otraVez.exito && otraVez.error === "PRESTAMO_NO_ACTIVO");
+        console.assert(avisos.length === 0);
+        console.assert((await biblioteca.obtenerHistorialUsuario(2))[0]?.estado === "Anulado");
+        console.assert((await biblioteca.buscarUsuarioPorId(2))?.consultarPrestamosActivos() === 0);
+        console.assert(biblioteca.obtenerReportesDevoluciones().length === 0);
+        console.assert(biblioteca.obtenerEstadisticasPrestamos().totalPrestamos === 0);
+
+        const idRepetido = await biblioteca.realizarPrestamoDetallado(1, 1, 1, 1, new Date("2026-12-01T10:10:00Z"));
+
+        console.assert(!idRepetido.exito && idRepetido.error === "ID_PRESTAMO_DUPLICADO");
+        console.assert((await biblioteca.realizarPrestamoDetallado(2, 1, 1, 1, new Date("2026-12-01T10:10:00Z"))).exito);
+        console.assert((await biblioteca.apuntarEnListaEspera(1, 3)).exito);
+        console.assert((await biblioteca.apuntarEnListaEspera(1, 2)).exito);
+        console.assert(biblioteca.anularPrestamo(2, "Libro equivocado", new Date("2026-12-30T10:00:00Z")).exito);
+        console.assert((await biblioteca.consultarSaldoMultasUsuario(1)) === 0);
+        console.assert(avisos.length === 1);
+        console.assert(avisos[0]?.idUsuario === 3);
+        console.assert(avisos[0]?.fechaLimite.getTime() === new Date("2027-01-01T10:00:00Z").getTime());
+        console.assert((await biblioteca.realizarPrestamoDetallado(3, 1, 3, 1, new Date("2026-12-31T10:00:00Z"))).exito);
+        console.assert(biblioteca.anularPrestamo(3, "Usuario equivocado", new Date("2026-12-31T10:05:00Z")).exito);
+        console.assert(avisos.length === 2);
+        console.assert(avisos[1]?.idUsuario === 2);
+
+        const luisSinTurno = await biblioteca.realizarPrestamoDetallado(4, 1, 3, 1, new Date("2026-12-31T10:10:00Z"));
+
+        console.assert(!luisSinTurno.exito && luisSinTurno.error === "LIBRO_APARTADO");
+        console.assert(biblioteca.obtenerListaEspera(1).length === 0);
+    }
 
     console.log("===== FIN DE LAS PRUEBAS =====");
 }

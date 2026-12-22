@@ -10,9 +10,7 @@ export function convertirPrestamoAResumen(
         libro: prestamo.libro.titulo,
         usuario: prestamo.usuario.nombre,
         bibliotecario: prestamo.bibliotecario.nombre,
-        estado: prestamo.estaActivo()
-            ? "Activo"
-            : "Finalizado",
+        estado: prestamo.obtenerEstado(),
         fechaPrestamo: prestamo
             .getFechaPrestamo()
             .toISOString(),

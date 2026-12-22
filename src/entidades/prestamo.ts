@@ -5,7 +5,7 @@ import type { Bibliotecario } from "./bibliotecario.js";
 
 import type { Identificable } from "../interfaces/identificable.js";
 import type { Descriptible } from "../interfaces/descriptible.js";
-
+import type { EstadoPrestamo } from "../tipos/estadoPrestamo.js";
 import type { EstadoLibro } from "./detalleDevolucion.js";
 import { DetalleDevolucion } from "./detalleDevolucion.js";
 import { esEnteroPositivo, esFechaValida, esEnteroNoNegativo } from "../utilidades/typeGuards.js";
@@ -89,6 +89,16 @@ export class Prestamo implements Identificable, Descriptible {
 
     public estaActivo(): boolean {
         return this.detalleDevolucion === null;
+    }
+
+    public estaFinalizado(): boolean {
+        return this.detalleDevolucion !== null;
+    }
+
+    public obtenerEstado(): EstadoPrestamo {
+        return this.estaFinalizado()
+            ? "Finalizado"
+            : "Activo";
     }
 
     public finalizar(

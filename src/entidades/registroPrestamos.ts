@@ -105,7 +105,7 @@ export class RegistroPrestamos {
 
     public obtenerPrestamosFinalizados(): Prestamo[] {
         return this.prestamos.filtrar(
-            prestamo => !prestamo.estaActivo()
+            prestamo => prestamo.estaFinalizado()
         );
     }
 
@@ -368,7 +368,7 @@ export class RegistroPrestamos {
 
                 if (prestamo.estaActivo()) {
                     acumulador.prestamosActivos++;
-                } else {
+                } else if (prestamo.estaFinalizado()) {
                     acumulador.prestamosFinalizados++;
 
                     acumulador.totalDiasPrestados +=

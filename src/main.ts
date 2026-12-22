@@ -11298,6 +11298,26 @@ class PersonaPrueba extends Persona {
         console.assert(avisos.length === 3);
         console.assert((await biblioteca.realizarPrestamoDetallado(5, 1, 2, 1, new Date("2026-12-12T11:00:00Z"))).exito);
     }
+    {
+        console.log("Pruebas 73.1 - Estado del prestamo");
+
+        const biblioteca = crearBibliotecaEnMemoria(79, "Biblioteca Estados");
+
+        console.assert(await biblioteca.registrarLibro(new Libro(1, "Refactoring", "Martin Fowler")));
+        console.assert(await biblioteca.registrarUsuario(crearUsuario(1, "Ana")));
+        console.assert(await biblioteca.registrarBibliotecario(new Bibliotecario(1, "Roberto")));
+        console.assert((await biblioteca.realizarPrestamoDetallado(1, 1, 1, 1, new Date("2026-12-01T10:00:00Z"))).exito);
+
+        const prestamo = biblioteca.buscarPrestamoPorId(1);
+
+        console.assert(prestamo?.estaFinalizado() === false);
+        console.assert(prestamo?.obtenerEstado() === "Activo");
+        console.assert(biblioteca.finalizarPrestamo(1, "Bueno", "", new Date("2026-12-05T10:00:00Z")));
+        console.assert(prestamo?.estaFinalizado() === true);
+        console.assert(prestamo?.obtenerEstado() === "Finalizado");
+        console.assert(biblioteca.consultarCantidadPrestamosFinalizados() === 1);
+        console.assert(biblioteca.obtenerEstadisticasPrestamos().prestamosFinalizados === 1);
+    }
 
     console.log("===== FIN DE LAS PRUEBAS =====");
 }

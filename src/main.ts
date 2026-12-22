@@ -11216,6 +11216,25 @@ class PersonaPrueba extends Persona {
         console.assert(!suspendido.exito && suspendido.error === "USUARIO_SUSPENDIDO");
         console.assert(biblioteca.obtenerListaEspera(1).join(",") === "2");
     }
+    {
+        console.log("Pruebas 71.3 - Devoluciones y préstamos sin lista de espera");
+
+        const biblioteca = crearBibliotecaEnMemoria(77, "Biblioteca Sin Espera");
+
+        console.assert(await biblioteca.registrarLibro(new Libro(1, "Refactoring", "Martin Fowler")));
+        console.assert(await biblioteca.registrarUsuario(crearUsuario(1, "Ana")));
+        console.assert(await biblioteca.registrarUsuario(crearUsuario(2, "Pedro")));
+        console.assert(await biblioteca.registrarBibliotecario(new Bibliotecario(1, "Roberto")));
+        console.assert((await biblioteca.realizarPrestamoDetallado(1, 1, 1, 1)).exito);
+
+        const noDisponible = await biblioteca.realizarPrestamoDetallado(2, 1, 2, 1);
+
+        console.assert(!noDisponible.exito && noDisponible.error === "LIBRO_NO_DISPONIBLE");
+        console.assert(biblioteca.finalizarPrestamo(1, "Bueno"));
+        console.assert(!biblioteca.finalizarPrestamo(1, "Bueno"));
+        console.assert(!biblioteca.finalizarPrestamo(99, "Bueno"));
+        console.assert((await biblioteca.realizarPrestamoDetallado(2, 1, 2, 1)).exito);
+    }
 
     console.log("===== FIN DE LAS PRUEBAS =====");
 }

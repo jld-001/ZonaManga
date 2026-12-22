@@ -11318,6 +11318,49 @@ class PersonaPrueba extends Persona {
         console.assert(biblioteca.consultarCantidadPrestamosFinalizados() === 1);
         console.assert(biblioteca.obtenerEstadisticasPrestamos().prestamosFinalizados === 1);
     }
+    {
+        console.log("Pruebas 73.2 - Anular un prestamo");
+
+        const registro = new RegistroPrestamos();
+        const ana = crearUsuario(1, "Ana");
+        const roberto = new Bibliotecario(1, "Roberto");
+        const fechaPrestamo = new Date("2026-12-01T10:00:00Z");
+        const fechaAnulacion = new Date("2026-12-01T10:05:00Z");
+        const anulado = crearPrestamo(1, new Libro(1, "Refactoring", "Martin Fowler"), ana, roberto, registro, fechaPrestamo);
+        const devuelto = crearPrestamo(2, new Libro(2, "Clean Code", "Robert Martin"), ana, roberto, registro, fechaPrestamo);
+
+        console.assert(anulado?.anular(fechaAnulacion, "   ") === false);
+        console.assert(anulado?.anular(new Date("invalida"), "Usuario equivocado") === false);
+        console.assert(anulado?.anular(new Date("2026-12-01T09:59:59Z"), "Usuario equivocado") === false);
+        console.assert(anulado?.obtenerEstado() === "Activo");
+        console.assert(anulado?.getDetalleAnulacion() === null);
+        console.assert(anulado?.anular(fechaAnulacion, "  Usuario equivocado  ") === true);
+        console.assert(anulado?.obtenerEstado() === "Anulado");
+        console.assert(anulado?.estaActivo() === false);
+        console.assert(anulado?.estaFinalizado() === false);
+        console.assert(anulado?.getDetalleAnulacion()?.motivo === "Usuario equivocado");
+        console.assert(anulado?.getDetalleAnulacion()?.getFechaAnulacion().getTime() === fechaAnulacion.getTime());
+        console.assert(anulado?.anular(fechaAnulacion, "Otra vez") === false);
+        console.assert(anulado?.finalizar(fechaAnulacion, "Bueno") === false);
+        console.assert(anulado?.estaVencido(new Date("2027-12-01T10:00:00Z")) === false);
+        console.assert(devuelto?.finalizar(fechaAnulacion, "Bueno") === true);
+        console.assert(devuelto?.anular(fechaAnulacion, "Tarde") === false);
+        console.assert(devuelto?.obtenerEstado() === "Finalizado");
+        console.assert(registro.obtenerPrestamosFinalizados().length === 1);
+        console.assert(registro.obtenerReportesDevoluciones().length === 1);
+        console.assert(registro.obtenerEstadisticasGenerales().totalPrestamos === 1);
+        console.assert(registro.contabilizarPrestamosPorLibro()[1] === undefined);
+        console.assert(registro.contabilizarPrestamosPorLibro()[2] === 1);
+        console.assert(registro.todosLosPrestamosSonConsistentes());
+
+        const resumenes = registro.obtenerResumenHistorialUsuario(ana);
+        const reporte = ServicioReportes.generarReporte(resumenes, registro.obtenerReportesDevoluciones());
+
+        console.assert(resumenes.map(resumen => resumen.estado).join(",") === "Anulado,Finalizado");
+        console.assert(reporte.totalPrestamos === 1);
+        console.assert(reporte.prestamosPorEstado.Anulado === 1);
+        console.assert(ServicioReportes.agruparPrestamosPorEstado(resumenes).Anulado.length === 1);
+    }
 
     console.log("===== FIN DE LAS PRUEBAS =====");
 }

@@ -1,4 +1,3 @@
-
 import type { Libro } from "./libro.js";
 import type { Usuario } from "./usuario.js";
 import type { Bibliotecario } from "./bibliotecario.js";
@@ -6,8 +5,10 @@ import type { Bibliotecario } from "./bibliotecario.js";
 import type { Identificable } from "../interfaces/identificable.js";
 import type { Descriptible } from "../interfaces/descriptible.js";
 import type { EstadoPrestamo } from "../tipos/estadoPrestamo.js";
+
 import type { EstadoLibro } from "./detalleDevolucion.js";
 import { DetalleDevolucion } from "./detalleDevolucion.js";
+import { DetalleAnulacion } from "./detalleAnulacion.js";
 import { esEnteroPositivo, esFechaValida, esEnteroNoNegativo } from "../utilidades/typeGuards.js";
 
 export class Prestamo implements Identificable, Descriptible {
@@ -27,6 +28,7 @@ export class Prestamo implements Identificable, Descriptible {
     private readonly fechaLimiteDevolucion: Date;
 
     private detalleDevolucion: DetalleDevolucion | null = null;
+    private detalleAnulacion: DetalleAnulacion | null = null;
 
     constructor(
         id: number,
@@ -88,14 +90,22 @@ export class Prestamo implements Identificable, Descriptible {
     }
 
     public estaActivo(): boolean {
-        return this.detalleDevolucion === null;
+        return !this.estaFinalizado() && !this.estaAnulado();
     }
 
     public estaFinalizado(): boolean {
         return this.detalleDevolucion !== null;
     }
 
+    public estaAnulado(): boolean {
+        return this.detalleAnulacion !== null;
+    }
+
     public obtenerEstado(): EstadoPrestamo {
+        if (this.estaAnulado()) {
+            return "Anulado";
+        }
+
         return this.estaFinalizado()
             ? "Finalizado"
             : "Activo";
@@ -138,6 +148,31 @@ export class Prestamo implements Identificable, Descriptible {
 
     public getDetalleDevolucion(): DetalleDevolucion | null {
         return this.detalleDevolucion;
+    }
+
+    public anular(fechaAnulacion: Date, motivo: string): boolean {
+        if (!this.estaActivo()) {
+            return false;
+        }
+
+        if (fechaAnulacion.getTime() < this.fechaPrestamo.getTime()) {
+            return false;
+        }
+
+        try {
+            this.detalleAnulacion = new DetalleAnulacion(
+                fechaAnulacion,
+                motivo
+            );
+
+            return true;
+        } catch {
+            return false;
+        }
+    }
+
+    public getDetalleAnulacion(): DetalleAnulacion | null {
+        return this.detalleAnulacion;
     }
 
     public calcularDuracionPrestamo(): number | null {

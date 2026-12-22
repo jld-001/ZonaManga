@@ -109,6 +109,12 @@ export class RegistroPrestamos {
         );
     }
 
+    private obtenerPrestamosNoAnulados(): Prestamo[] {
+        return this.prestamos.filtrar(
+            prestamo => !prestamo.estaAnulado()
+        );
+    }
+
     public obtenerHistorialUsuario(usuario: Usuario): Prestamo[] {
         return this.prestamos.filtrar(
             prestamo => prestamo.usuario.id === usuario.id
@@ -277,7 +283,7 @@ export class RegistroPrestamos {
                     prestamo.usuario.consultarPrestamosActivos() > 0;
             }
 
-            return prestamo.getDetalleDevolucion() !== null;
+            return prestamo.estaFinalizado() !== prestamo.estaAnulado();
         });
     }
 
@@ -325,7 +331,7 @@ export class RegistroPrestamos {
 
     public contabilizarPrestamosPorLibro():
         Record<number, number> {
-        return this.obtenerPrestamos().reduce<Record<number, number>>(
+        return this.obtenerPrestamosNoAnulados().reduce<Record<number, number>>(
             (acumulador, prestamo) => {
                 const idLibro = prestamo.libro.id;
 
@@ -362,7 +368,7 @@ export class RegistroPrestamos {
 
     public obtenerEstadisticasGenerales():
         EstadisticasPrestamosDTO {
-        const estadisticas = this.obtenerPrestamos().reduce(
+        const estadisticas = this.obtenerPrestamosNoAnulados().reduce(
             (acumulador, prestamo) => {
                 acumulador.totalPrestamos++;
 

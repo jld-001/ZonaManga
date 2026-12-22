@@ -63,7 +63,8 @@ export class ServicioReportes {
     ): CantidadPrestamosPorEstado {
         const cantidades: CantidadPrestamosPorEstado = {
             Activo: 0,
-            Finalizado: 0
+            Finalizado: 0,
+            Anulado: 0
         };
 
         for (const prestamo of prestamos) {
@@ -94,7 +95,8 @@ export class ServicioReportes {
     ): PrestamosAgrupadosPorEstado {
         const agrupados: PrestamosAgrupadosPorEstado = {
             Activo: [],
-            Finalizado: []
+            Finalizado: [],
+            Anulado: []
         };
 
         for (const prestamo of prestamos) {
@@ -135,8 +137,9 @@ export class ServicioReportes {
         devoluciones: readonly ReporteDevolucionDTO[]
     ): ReporteBibliotecaDTO {
         return {
-            totalPrestamos: prestamos.length,
-
+            totalPrestamos: prestamos.filter(
+                prestamo => prestamo.estado !== "Anulado"
+            ).length,
             prestamosPorEstado:
                 this.contabilizarPrestamosPorEstado(
                     prestamos

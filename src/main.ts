@@ -136,6 +136,9 @@ import { RepositorioLibrosMemoria } from "./repositorios/repositorioLibrosMemori
 import type { RepositorioUsuarios } from "./interfaces/repositorioUsuarios.js";
 import { RepositorioUsuariosMemoria } from "./repositorios/repositorioUsuariosMemoria.js";
 import type { RepositorioBibliotecarios } from "./interfaces/repositorioBibliotecarios.js";
+import { ListaEspera } from "./entidades/listaEspera.js";
+import type { OyenteApartado } from "./interfaces/oyenteApartado.js";
+import type { Apartado } from "./tipos/apartado.js";
 import { RepositorioBibliotecariosMemoria } from "./repositorios/repositorioBibliotecariosMemoria.js";
 import { esTextoFechaValida } from "./utilidades/typeGuards.js";
 
@@ -11091,6 +11094,85 @@ class PersonaPrueba extends Persona {
         }
 
         console.assert(mensaje === "Sin conexión con la base de datos");
+    }
+    {
+        console.log("Pruebas 71.1 - Lista de espera y avisos de apartado");
+
+        const lista = new ListaEspera();
+        const avisosCorreo: Apartado[] = [];
+        const avisosMensaje: Apartado[] = [];
+
+        const oyenteCorreo: OyenteApartado = {
+            avisarApartado: apartado => {
+                avisosCorreo.push(apartado);
+            }
+        };
+
+        const oyenteMensaje: OyenteApartado = {
+            avisarApartado: apartado => {
+                avisosMensaje.push(apartado);
+            }
+        };
+
+        lista.suscribir(oyenteCorreo);
+        lista.suscribir(oyenteMensaje);
+
+        console.assert(lista.apuntar(1, 10));
+        console.assert(lista.apuntar(1, 20));
+        console.assert(!lista.apuntar(1, 10));
+        console.assert(lista.apuntar(2, 10));
+        console.assert(lista.estaEnLista(1, 20));
+        console.assert(!lista.estaEnLista(1, 30));
+        console.assert(lista.obtenerEsperando(1).join(",") === "10,20");
+
+        lista.obtenerEsperando(1).pop();
+
+        console.assert(lista.obtenerEsperando(1).length === 2);
+
+        console.assert(lista.apartarParaElSiguiente(1, new Date("2026-12-10T10:00:00Z")));
+        console.assert(lista.buscarApartado(1)?.idUsuario === 10);
+        console.assert(lista.buscarApartado(1)?.fechaLimite.getTime() === new Date("2026-12-12T10:00:00Z").getTime());
+        console.assert(lista.obtenerEsperando(1).join(",") === "20");
+        console.assert(avisosCorreo.length === 1);
+        console.assert(avisosMensaje.length === 1);
+        console.assert(avisosCorreo[0]?.idLibro === 1);
+        console.assert(avisosCorreo[0]?.idUsuario === 10);
+
+        lista.buscarApartado(1)?.fechaLimite.setFullYear(2030);
+
+        console.assert(lista.buscarApartado(1)?.fechaLimite.getTime() === new Date("2026-12-12T10:00:00Z").getTime());
+
+        console.assert(lista.apartarParaElSiguiente(2, new Date("2026-12-11T10:00:00Z")));
+
+        lista.revisarApartadosVencidos(new Date("2026-12-12T09:59:59Z"));
+
+        console.assert(lista.buscarApartado(1)?.idUsuario === 10);
+        console.assert(avisosCorreo.length === 2);
+
+        lista.revisarApartadosVencidos(new Date("2026-12-12T10:00:00Z"));
+
+        console.assert(lista.buscarApartado(1)?.idUsuario === 20);
+        console.assert(lista.buscarApartado(1)?.fechaLimite.getTime() === new Date("2026-12-14T10:00:00Z").getTime());
+        console.assert(lista.buscarApartado(2)?.idUsuario === 10);
+        console.assert(lista.obtenerEsperando(1).length === 0);
+        console.assert(avisosMensaje.length === 3);
+        console.assert(avisosMensaje[2]?.idUsuario === 20);
+
+        lista.revisarApartadosVencidos(new Date("2026-12-14T10:00:00Z"));
+
+        console.assert(lista.buscarApartado(1) === undefined);
+        console.assert(lista.buscarApartado(2) === undefined);
+        console.assert(avisosCorreo.length === 3);
+
+        console.assert(!lista.apartarParaElSiguiente(3, new Date("2026-12-10T10:00:00Z")));
+        console.assert(lista.buscarApartado(3) === undefined);
+        console.assert(avisosCorreo.length === 3);
+
+        console.assert(lista.apuntar(2, 30));
+        console.assert(lista.apartarParaElSiguiente(2, new Date("2026-12-15T10:00:00Z")));
+        console.assert(lista.retirarApartado(2));
+        console.assert(lista.buscarApartado(2) === undefined);
+        console.assert(!lista.retirarApartado(2));
     }
 
     console.log("===== FIN DE LAS PRUEBAS =====");

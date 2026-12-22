@@ -11174,6 +11174,48 @@ class PersonaPrueba extends Persona {
         console.assert(lista.buscarApartado(2) === undefined);
         console.assert(!lista.retirarApartado(2));
     }
+    {
+        console.log("Pruebas 71.2 - Apuntarse en la lista de espera");
+
+        const biblioteca = crearBibliotecaEnMemoria(76, "Biblioteca Espera");
+
+        const idInvalido = await biblioteca.apuntarEnListaEspera(0, 1);
+
+        console.assert(!idInvalido.exito && idInvalido.error === "ID_INVALIDO");
+
+        const sinLibro = await biblioteca.apuntarEnListaEspera(1, 1);
+
+        console.assert(!sinLibro.exito && sinLibro.error === "LIBRO_NO_ENCONTRADO");
+        console.assert(await biblioteca.registrarLibro(new Libro(1, "Refactoring", "Martin Fowler")));
+
+        const sinUsuario = await biblioteca.apuntarEnListaEspera(1, 1);
+
+        console.assert(!sinUsuario.exito && sinUsuario.error === "USUARIO_NO_ENCONTRADO");
+        console.assert(await biblioteca.registrarUsuario(crearUsuario(1, "Ana")));
+        console.assert(await biblioteca.registrarUsuario(crearUsuario(2, "Pedro")));
+        console.assert(await biblioteca.registrarUsuario(crearUsuario(3, "Luis")));
+        console.assert(await biblioteca.registrarBibliotecario(new Bibliotecario(1, "Roberto")));
+
+        const disponible = await biblioteca.apuntarEnListaEspera(1, 2);
+
+        console.assert(!disponible.exito && disponible.error === "LIBRO_DISPONIBLE");
+        console.assert((await biblioteca.realizarPrestamoDetallado(1, 1, 1, 1)).exito);
+
+        const prestadoAlUsuario = await biblioteca.apuntarEnListaEspera(1, 1);
+
+        console.assert(!prestadoAlUsuario.exito && prestadoAlUsuario.error === "LIBRO_PRESTADO_AL_USUARIO");
+        console.assert((await biblioteca.apuntarEnListaEspera(1, 2)).exito);
+
+        const yaEnLista = await biblioteca.apuntarEnListaEspera(1, 2);
+
+        console.assert(!yaEnLista.exito && yaEnLista.error === "YA_EN_LISTA_ESPERA");
+        console.assert(await biblioteca.suspenderUsuario(3));
+
+        const suspendido = await biblioteca.apuntarEnListaEspera(1, 3);
+
+        console.assert(!suspendido.exito && suspendido.error === "USUARIO_SUSPENDIDO");
+        console.assert(biblioteca.obtenerListaEspera(1).join(",") === "2");
+    }
 
     console.log("===== FIN DE LAS PRUEBAS =====");
 }

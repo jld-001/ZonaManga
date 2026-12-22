@@ -22,8 +22,11 @@ import type {
     ResultadoRealizacionPrestamo
 } from "../tipos/resultadoPrestamo.js";
 
+import type { ResultadoListaEspera } from "../tipos/resultadoListaEspera.js";
+
 import { Catalogo } from "../entidades/catalogo.js";
 import { RegistroPrestamos } from "../entidades/registroPrestamos.js";
+import { ListaEspera } from "../entidades/listaEspera.js";
 
 import {
     crearPrestamo,
@@ -45,9 +48,9 @@ export class Biblioteca {
 
     public readonly id: number;
     public readonly nombre: string;
-
     private readonly catalogo: Catalogo;
     private readonly registroPrestamos: RegistroPrestamos;
+    private readonly listaEspera = new ListaEspera();
     private readonly repositorioUsuarios: RepositorioUsuarios;
     private readonly repositorioBibliotecarios: RepositorioBibliotecarios;
 
@@ -591,5 +594,63 @@ export class Biblioteca {
         }
 
         return crearExito(prestamo);
+    }
+
+    public obtenerListaEspera(idLibro: number): number[] {
+        return this.listaEspera.obtenerEsperando(idLibro);
+    }
+
+    public async apuntarEnListaEspera(
+        idLibro: number,
+        idUsuario: number
+    ): Promise<ResultadoListaEspera> {
+        if (!esEnteroPositivo(idLibro) || !esEnteroPositivo(idUsuario)) {
+            return crearFallo("ID_INVALIDO");
+        }
+
+        const [libro, usuario] = await Promise.all([
+            this.buscarLibroPorId(idLibro),
+            this.buscarUsuarioPorId(idUsuario)
+        ]);
+
+        if (libro === undefined) {
+            return crearFallo("LIBRO_NO_ENCONTRADO");
+        }
+
+        if (usuario === undefined) {
+            return crearFallo("USUARIO_NO_ENCONTRADO");
+        }
+
+        const apartado = this.listaEspera.buscarApartado(idLibro);
+
+        if (
+            libro.estaDisponible() &&
+            (apartado === undefined || apartado.idUsuario === idUsuario)
+        ) {
+            return crearFallo("LIBRO_DISPONIBLE");
+        }
+
+        if (this.listaEspera.estaEnLista(idLibro, idUsuario)) {
+            return crearFallo("YA_EN_LISTA_ESPERA");
+        }
+
+        if (
+            this.registroPrestamos.buscarPrestamoActivoPorLibroYUsuario(
+                idLibro,
+                usuario
+            ) !== undefined
+        ) {
+            return crearFallo("LIBRO_PRESTADO_AL_USUARIO");
+        }
+
+        const evaluacion = usuario.evaluarSolicitudPrestamo();
+
+        if (!evaluacion.exito) {
+            return evaluacion;
+        }
+
+        this.listaEspera.apuntar(idLibro, idUsuario);
+
+        return crearExito(undefined);
     }
 }

@@ -11361,6 +11361,65 @@ class PersonaPrueba extends Persona {
         console.assert(reporte.prestamosPorEstado.Anulado === 1);
         console.assert(ServicioReportes.agruparPrestamosPorEstado(resumenes).Anulado.length === 1);
     }
+    {
+        console.log("Pruebas 73.3 - Anular desde Biblioteca");
+
+        const biblioteca = crearBibliotecaEnMemoria(80, "Biblioteca Anulaciones");
+        const avisos: Apartado[] = [];
+
+        biblioteca.suscribirAvisosApartado({
+            avisarApartado: apartado => {
+                avisos.push(apartado);
+            }
+        });
+
+        console.assert(await biblioteca.registrarLibro(new Libro(1, "Refactoring", "Martin Fowler")));
+        console.assert(await biblioteca.registrarUsuario(crearUsuario(1, "Ana")));
+        console.assert(await biblioteca.registrarUsuario(crearUsuario(2, "Pedro")));
+        console.assert(await biblioteca.registrarUsuario(crearUsuario(3, "Luis")));
+        console.assert(await biblioteca.registrarBibliotecario(new Bibliotecario(1, "Roberto")));
+        console.assert((await biblioteca.realizarPrestamoDetallado(1, 1, 2, 1, new Date("2026-12-01T10:00:00Z"))).exito);
+
+        const noExiste = biblioteca.anularPrestamo(99, "Usuario equivocado", new Date("2026-12-01T10:05:00Z"));
+        const sinMotivo = biblioteca.anularPrestamo(1, "   ", new Date("2026-12-01T10:05:00Z"));
+        const fechaAnterior = biblioteca.anularPrestamo(1, "Usuario equivocado", new Date("2026-12-01T09:59:59Z"));
+
+        console.assert(!noExiste.exito && noExiste.error === "PRESTAMO_NO_ENCONTRADO");
+        console.assert(!sinMotivo.exito && sinMotivo.error === "MOTIVO_INVALIDO");
+        console.assert(!fechaAnterior.exito && fechaAnterior.error === "FECHA_INVALIDA");
+        console.assert(biblioteca.libroTienePrestamoActivo(1));
+        console.assert(biblioteca.anularPrestamo(1, "Usuario equivocado", new Date("2026-12-01T10:05:00Z")).exito);
+
+        const otraVez = biblioteca.anularPrestamo(1, "Usuario equivocado", new Date("2026-12-01T10:06:00Z"));
+
+        console.assert(!otraVez.exito && otraVez.error === "PRESTAMO_NO_ACTIVO");
+        console.assert(avisos.length === 0);
+        console.assert((await biblioteca.obtenerHistorialUsuario(2))[0]?.estado === "Anulado");
+        console.assert((await biblioteca.buscarUsuarioPorId(2))?.consultarPrestamosActivos() === 0);
+        console.assert(biblioteca.obtenerReportesDevoluciones().length === 0);
+        console.assert(biblioteca.obtenerEstadisticasPrestamos().totalPrestamos === 0);
+
+        const idRepetido = await biblioteca.realizarPrestamoDetallado(1, 1, 1, 1, new Date("2026-12-01T10:10:00Z"));
+
+        console.assert(!idRepetido.exito && idRepetido.error === "ID_PRESTAMO_DUPLICADO");
+        console.assert((await biblioteca.realizarPrestamoDetallado(2, 1, 1, 1, new Date("2026-12-01T10:10:00Z"))).exito);
+        console.assert((await biblioteca.apuntarEnListaEspera(1, 3)).exito);
+        console.assert((await biblioteca.apuntarEnListaEspera(1, 2)).exito);
+        console.assert(biblioteca.anularPrestamo(2, "Libro equivocado", new Date("2026-12-30T10:00:00Z")).exito);
+        console.assert((await biblioteca.consultarSaldoMultasUsuario(1)) === 0);
+        console.assert(avisos.length === 1);
+        console.assert(avisos[0]?.idUsuario === 3);
+        console.assert(avisos[0]?.fechaLimite.getTime() === new Date("2027-01-01T10:00:00Z").getTime());
+        console.assert((await biblioteca.realizarPrestamoDetallado(3, 1, 3, 1, new Date("2026-12-31T10:00:00Z"))).exito);
+        console.assert(biblioteca.anularPrestamo(3, "Usuario equivocado", new Date("2026-12-31T10:05:00Z")).exito);
+        console.assert(avisos.length === 2);
+        console.assert(avisos[1]?.idUsuario === 2);
+
+        const luisSinTurno = await biblioteca.realizarPrestamoDetallado(4, 1, 3, 1, new Date("2026-12-31T10:10:00Z"));
+
+        console.assert(!luisSinTurno.exito && luisSinTurno.error === "LIBRO_APARTADO");
+        console.assert(biblioteca.obtenerListaEspera(1).length === 0);
+    }
 
     console.log("===== FIN DE LAS PRUEBAS =====");
 }

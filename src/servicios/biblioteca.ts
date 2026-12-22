@@ -23,12 +23,13 @@ import type {
     ResultadoRealizacionPrestamo
 } from "../tipos/resultadoPrestamo.js";
 import type { ResultadoListaEspera } from "../tipos/resultadoListaEspera.js";
-
+import type { ResultadoAnulacionPrestamo } from "../tipos/resultadoAnulacion.js";
 import { Catalogo } from "../entidades/catalogo.js";
 import { RegistroPrestamos } from "../entidades/registroPrestamos.js";
 import { ListaEspera } from "../entidades/listaEspera.js";
 
 import {
+    anularPrestamo,
     crearPrestamo,
     finalizarPrestamo
 } from "./funcionesPrestamos.js";
@@ -359,6 +360,31 @@ export class Biblioteca {
         );
 
         return true;
+    }
+
+    public anularPrestamo(
+        idPrestamo: number,
+        motivo: string,
+        fechaAnulacion: Date = new Date()
+    ): ResultadoAnulacionPrestamo {
+        const prestamo = this.buscarPrestamoPorId(idPrestamo);
+
+        if (prestamo === undefined) {
+            return crearFallo("PRESTAMO_NO_ENCONTRADO");
+        }
+
+        const resultado = anularPrestamo(prestamo, motivo, fechaAnulacion);
+
+        if (!resultado.exito) {
+            return resultado;
+        }
+
+        this.listaEspera.apartarParaElSiguiente(
+            prestamo.libro.id,
+            fechaAnulacion
+        );
+
+        return resultado;
     }
 
     public consultarCantidadPrestamosFinalizados(): number {

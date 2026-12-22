@@ -4,11 +4,12 @@ import type { Usuario } from "../entidades/usuario.js";
 import type { Bibliotecario } from "../entidades/bibliotecario.js";
 import type { EstadoLibro } from "../entidades/detalleDevolucion.js";
 import type { RegistroPrestamos } from "../entidades/registroPrestamos.js";
-
+import type { ResultadoAnulacionPrestamo } from "../tipos/resultadoAnulacion.js";
 import { Prestamo } from "../entidades/prestamo.js";
 import { Multa } from "../entidades/multa.js";
 
-import { esEnteroPositivo } from "../utilidades/typeGuards.js";
+import { crearExito, crearFallo } from "../tipos/resultado.js";
+import { esEnteroPositivo, esTextoNoVacio } from "../utilidades/typeGuards.js";
 
 export function prestarLibro(
     libro: Libro,
@@ -134,4 +135,27 @@ export function finalizarPrestamo(
     }
 
     return true;
+}
+
+export function anularPrestamo(
+    prestamo: Prestamo,
+    motivo: string,
+    fechaAnulacion: Date
+): ResultadoAnulacionPrestamo {
+    if (!prestamo.estaActivo()) {
+        return crearFallo("PRESTAMO_NO_ACTIVO");
+    }
+
+    if (!esTextoNoVacio(motivo)) {
+        return crearFallo("MOTIVO_INVALIDO");
+    }
+
+    if (!prestamo.anular(fechaAnulacion, motivo)) {
+        return crearFallo("FECHA_INVALIDA");
+    }
+
+    prestamo.libro.devolver();
+    prestamo.usuario.registrarDevolucion();
+
+    return crearExito(undefined);
 }

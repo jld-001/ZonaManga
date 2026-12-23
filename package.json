@@ -4,11 +4,13 @@
     "type": "module",
     "private": true,
     "scripts": {
-        "build": "tsc",
+        "build": "tsc -p tsconfig.build.json",
         "start": "node dist/main.js",
-        "dev": "tsc && node dist/main.js"
+        "dev": "npm run build && node dist/main.js",
+        "test": "vitest run"
     },
     "devDependencies": {
-        "typescript": "^7.0.2"
+        "typescript": "^7.0.2",
+        "vitest": "^5.1.2"
     }
 }

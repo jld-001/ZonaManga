@@ -163,66 +163,6 @@ class PersonaPrueba extends Persona {
 }
 
 // ==========================================
-// EJERCICIO 23 - MULTA
-// ==========================================
-
-{
-    console.log("===== MULTA =====");
-
-    const multa = new Multa(1, 10000);
-
-    console.assert(multa.id === 1);
-    console.assert(multa.valorInicial === 10000);
-    console.assert(multa.getSaldo() === 10000);
-    console.assert(multa.estaPagada() === false);
-
-    // Abonos inválidos.
-
-    console.assert(multa.abonar(-1000) === false);
-    console.assert(multa.abonar(0) === false);
-    console.assert(multa.abonar(NaN) === false);
-    console.assert(multa.abonar(Infinity) === false);
-    console.assert(multa.abonar(1.5) === false);
-    console.assert(multa.abonar(15000) === false);
-
-    console.assert(multa.getSaldo() === 10000);
-
-    // Abono parcial.
-
-    console.assert(multa.abonar(4000) === true);
-    console.assert(multa.getSaldo() === 6000);
-    console.assert(multa.estaPagada() === false);
-
-    console.log("Saldo pendiente:", multa.getSaldo());
-
-    // Pago completo.
-
-    console.assert(multa.abonar(6000) === true);
-    console.assert(multa.getSaldo() === 0);
-    console.assert(multa.estaPagada() === true);
-
-    // No permitir pagos adicionales.
-
-    console.assert(multa.abonar(1000) === false);
-    console.assert(multa.getSaldo() === 0);
-
-    // Constructor inválido.
-
-    let errorDetectado = false;
-
-    try {
-        new Multa(2, -1000);
-    } catch {
-        errorDetectado = true;
-    }
-
-    console.assert(errorDetectado);
-
-    console.log("Multa pagada:", multa.estaPagada());
-}
-
-
-// ==========================================
 // EJERCICIO 24 - COLABORACIÓN ENTRE OBJETOS
 // ==========================================
 

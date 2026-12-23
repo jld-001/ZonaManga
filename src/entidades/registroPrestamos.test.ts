@@ -468,3 +468,39 @@ describe("RegistroPrestamos: estadísticas", () => {
         expect(crearRegistroCon([finalizado, otraVezFisica]).obtenerIdsLibrosUnicos()).toEqual([2]);
     });
 });
+
+describe("RegistroPrestamos: préstamos vencidos", () => {
+    it("en la hora límite exacta el préstamo todavía no está vencido", () => {
+        const { registro } = crearEscenario();
+
+        expect(registro.obtenerPrestamosVencidos(new Date("2026-11-08T10:00:00Z")).map(p => p.id)).toEqual([]);
+        expect(registro.existenPrestamosVencidos(new Date("2026-11-08T10:00:00Z"))).toBe(false);
+    });
+
+    it("un segundo después de la hora límite ya está vencido", () => {
+        const { registro } = crearEscenario();
+
+        expect(registro.obtenerPrestamosVencidos(new Date("2026-11-08T10:00:01Z")).map(p => p.id)).toEqual([1]);
+        expect(registro.existenPrestamosVencidos(new Date("2026-11-08T10:00:01Z"))).toBe(true);
+    });
+
+    it("no cuenta los préstamos posteriores a la fecha de referencia", () => {
+        const { registro } = crearEscenario();
+
+        expect(registro.obtenerPrestamosVencidos(new Date("2026-11-10T10:00:00Z")).map(p => p.id)).toEqual([1]);
+    });
+
+    it("solo cuenta los activos: ni devueltos ni anulados", () => {
+        const { registro } = crearEscenario();
+
+        expect(registro.obtenerPrestamosVencidos(new Date("2026-11-26T10:00:00Z")).map(p => p.id)).toEqual([1, 5]);
+        expect(registro.obtenerResumenesPrestamosVencidos(new Date("2026-11-26T10:00:00Z")).map(r => r.id)).toEqual([1, 5]);
+    });
+
+    it("rechaza una fecha de referencia inválida", () => {
+        const { registro } = crearEscenario();
+
+        expect(() => registro.obtenerPrestamosVencidos(new Date(NaN))).toThrow("La fecha de referencia no es válida.");
+        expect(() => registro.existenPrestamosVencidos(new Date(NaN))).toThrow("La fecha de referencia no es válida.");
+    });
+});

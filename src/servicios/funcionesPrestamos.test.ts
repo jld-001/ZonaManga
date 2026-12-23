@@ -127,6 +127,16 @@ describe("crearPrestamo", () => {
         expect(libro.estaDisponible()).toBe(true);
         expect(registro.consultarCantidadPrestamos()).toBe(0);
     });
+
+    it("no crea un préstamo con un id repetido", () => {
+        const { usuario, registro } = prestarAAna();
+        const libro = new Libro(2, "Física", "Serway");
+
+        expect(crearPrestamo(1, libro, usuario, new Bibliotecario(1, "Roberto"), registro)).toBe(null);
+        expect(libro.estaDisponible()).toBe(true);
+        expect(usuario.consultarPrestamosActivos()).toBe(1);
+        expect(registro.consultarCantidadPrestamos()).toBe(1);
+    });
 });
 
 describe("finalizarPrestamo", () => {

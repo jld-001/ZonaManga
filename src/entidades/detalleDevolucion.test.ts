@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { EstadoLibro } from "../tipos/estadoLibro.js";
 import { DetalleDevolucion } from "./detalleDevolucion.js";
 
 describe("DetalleDevolucion", () => {
@@ -44,5 +45,17 @@ describe("DetalleDevolucion", () => {
 
     it("rechaza una fecha inválida", () => {
         expect(() => new DetalleDevolucion(new Date(NaN), "Bueno")).toThrow("La fecha de devolución debe ser válida.");
+    });
+
+    it("guarda las observaciones sin espacios sobrantes", () => {
+        const detalle = new DetalleDevolucion(new Date("2026-11-25T10:00:00Z"), "Dañado", "  Presenta páginas rotas  ");
+
+        expect(detalle.observaciones).toBe("Presenta páginas rotas");
+    });
+
+    it("rechaza un estado del libro que no existe", () => {
+        const estado = "Roto" as unknown as EstadoLibro;
+
+        expect(() => new DetalleDevolucion(new Date("2026-11-25T10:00:00Z"), estado, "Sin tapa")).toThrow("El estado físico del libro no es válido.");
     });
 });

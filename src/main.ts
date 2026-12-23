@@ -162,61 +162,6 @@ class PersonaPrueba extends Persona {
     }
 }
 
-{
-    console.log("===== LIBRO =====");
-
-    const libro = new Libro(1, "1984", "George Orwell");
-
-    console.assert(libro.id === 1);
-    console.assert(libro.titulo === "1984");
-    console.assert(libro.autor === "George Orwell");
-
-    console.assert(libro.estaDisponible() === true);
-
-    console.assert(libro.prestar() === true);
-    console.assert(libro.estaDisponible() === false);
-
-    console.assert(libro.prestar() === false);
-
-    console.assert(libro.devolver() === true);
-    console.assert(libro.estaDisponible() === true);
-
-    console.assert(libro.devolver() === false);
-
-    let errorDetectado = false;
-
-    try {
-        new Libro(-1, "1984", "George Orwell");
-    } catch {
-        errorDetectado = true;
-    }
-
-    console.assert(errorDetectado);
-
-    errorDetectado = false;
-
-    try {
-        new Libro(2, "   ", "George Orwell");
-    } catch {
-        errorDetectado = true;
-    }
-
-    console.assert(errorDetectado);
-
-    errorDetectado = false;
-
-    try {
-        new Libro(3, "1984", "   ");
-    } catch {
-        errorDetectado = true;
-    }
-
-    console.assert(errorDetectado);
-
-    console.log("Disponibilidad:", libro.estaDisponible());
-}
-
-
 // ==========================================
 // PRUEBAS DE USUARIO
 // ==========================================

@@ -69,4 +69,12 @@ describe("Membresia", () => {
     it("rechaza una vigencia inicial que no es un entero positivo", () => {
         expect(() => new Membresia(2, "Ana", 0)).toThrow("La vigencia inicial debe ser un entero positivo.");
     });
+
+    it("rechaza un id que no es un entero positivo", () => {
+        expect(() => new Membresia(-1, "Ana", 6)).toThrow("El ID debe ser un entero positivo.");
+    });
+
+    it("rechaza un titular vacío", () => {
+        expect(() => new Membresia(3, "   ", 6)).toThrow("El nombre del titular es obligatorio.");
+    });
 });

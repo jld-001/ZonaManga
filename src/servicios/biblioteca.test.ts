@@ -405,3 +405,118 @@ describe("Biblioteca: vencimiento del apartado", () => {
         expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(2, 1, 3, 1, new Date("2026-11-06T10:00:00Z")))).toBe("LIBRO_APARTADO");
     });
 });
+
+const ANULACION = new Date("2026-11-02T10:00:00Z");
+
+function motivoDe(resultado: Resultado<unknown, string>): string {
+    return resultado.exito ? "EXITO" : resultado.error;
+}
+
+describe("Biblioteca: anular un préstamo", () => {
+    it("anula un préstamo activo, libera el libro y lo deja en el historial como anulado", async () => {
+        const { biblioteca, libro, ana } = await crearEscenarioConEspera();
+
+        expect(motivoDe(biblioteca.anularPrestamo(1, "Registrado por error", ANULACION))).toBe("EXITO");
+
+        expect(libro.estaDisponible()).toBe(true);
+        expect(ana.consultarPrestamosActivos()).toBe(0);
+        expect(biblioteca.consultarCantidadPrestamos()).toBe(1);
+        expect(biblioteca.buscarPrestamoPorId(1)?.obtenerEstado()).toBe("Anulado");
+    });
+
+    it("guarda el motivo sin espacios sobrantes", async () => {
+        const { biblioteca } = await crearEscenarioConEspera();
+
+        biblioteca.anularPrestamo(1, "  Registrado por error  ", ANULACION);
+
+        expect(biblioteca.buscarPrestamoPorId(1)?.getDetalleAnulacion()?.motivo).toBe("Registrado por error");
+    });
+
+    it("un préstamo vencido se puede anular y no genera multa", async () => {
+        const { biblioteca } = await crearEscenarioConEspera();
+
+        expect(motivoDe(biblioteca.anularPrestamo(1, "Registrado por error", new Date("2026-11-20T10:00:00Z")))).toBe("EXITO");
+        expect(await biblioteca.consultarSaldoMultasUsuario(1)).toBe(0);
+    });
+
+    it("informa de cada fallo en orden: no encontrado, no activo, motivo y fecha", async () => {
+        const { biblioteca } = await crearEscenarioConEspera();
+        await biblioteca.realizarPrestamoDetallado(2, 2, 2, 1, FECHA);
+        biblioteca.finalizarPrestamo(2, "Bueno", "", DEVOLUCION);
+
+        expect(motivoDe(biblioteca.anularPrestamo(99, "Registrado por error", ANULACION))).toBe("PRESTAMO_NO_ENCONTRADO");
+        expect(motivoDe(biblioteca.anularPrestamo(2, "   ", new Date(NaN)))).toBe("PRESTAMO_NO_ACTIVO");
+        expect(motivoDe(biblioteca.anularPrestamo(1, "   ", new Date(NaN)))).toBe("MOTIVO_INVALIDO");
+        expect(motivoDe(biblioteca.anularPrestamo(1, "Registrado por error", new Date(NaN)))).toBe("FECHA_INVALIDA");
+        expect(motivoDe(biblioteca.anularPrestamo(1, "Registrado por error", new Date("2026-10-01T10:00:00Z")))).toBe("FECHA_INVALIDA");
+    });
+
+    it("no se anula dos veces", async () => {
+        const { biblioteca } = await crearEscenarioConEspera();
+        biblioteca.anularPrestamo(1, "Registrado por error", ANULACION);
+
+        expect(motivoDe(biblioteca.anularPrestamo(1, "Registrado por error", ANULACION))).toBe("PRESTAMO_NO_ACTIVO");
+    });
+
+    it("un intento fallido no cambia nada", async () => {
+        const { biblioteca, libro, ana } = await crearEscenarioConEspera();
+
+        biblioteca.anularPrestamo(1, "   ", ANULACION);
+
+        expect(libro.estaDisponible()).toBe(false);
+        expect(ana.consultarPrestamosActivos()).toBe(1);
+        expect(biblioteca.buscarPrestamoPorId(1)?.estaActivo()).toBe(true);
+    });
+
+    it("el id de un préstamo anulado no se reutiliza", async () => {
+        const { biblioteca } = await crearEscenarioConEspera();
+        biblioteca.anularPrestamo(1, "Registrado por error", ANULACION);
+
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 1, 2, 1, ANULACION))).toBe("ID_PRESTAMO_DUPLICADO");
+    });
+
+    it("no cuenta el préstamo anulado en las estadísticas", async () => {
+        const { biblioteca } = await crearEscenarioConEspera();
+        biblioteca.anularPrestamo(1, "Registrado por error", ANULACION);
+
+        expect(biblioteca.obtenerEstadisticasPrestamos().totalPrestamos).toBe(0);
+    });
+});
+
+describe("Biblioteca: anular con lista de espera", () => {
+    it("al anular aparta el libro para el siguiente y le avisa, con plazo desde la anulación", async () => {
+        const { biblioteca, avisos } = await crearEscenarioConEspera();
+        await biblioteca.apuntarEnListaEspera(1, 2);
+
+        biblioteca.anularPrestamo(1, "Registrado por error", ANULACION);
+
+        expect(avisos.length).toBe(1);
+        expect(avisos[0]?.idUsuario).toBe(2);
+        expect(avisos[0]?.fechaLimite.getTime()).toBe(new Date("2026-11-04T10:00:00Z").getTime());
+        expect(biblioteca.obtenerListaEspera(1)).toEqual([]);
+    });
+
+    it("si falla la anulación, no aparta ni avisa", async () => {
+        const { biblioteca, avisos } = await crearEscenarioConEspera();
+        await biblioteca.apuntarEnListaEspera(1, 2);
+
+        biblioteca.anularPrestamo(1, "   ", ANULACION);
+
+        expect(avisos.length).toBe(0);
+        expect(biblioteca.obtenerListaEspera(1)).toEqual([2]);
+    });
+
+    it("si se anula el préstamo del titular del apartado, no recupera su turno", async () => {
+        const { biblioteca, avisos } = await crearEscenarioConEspera();
+        await biblioteca.apuntarEnListaEspera(1, 2);
+        await biblioteca.apuntarEnListaEspera(1, 3);
+        biblioteca.finalizarPrestamo(1, "Bueno", "", DEVOLUCION);
+        await biblioteca.realizarPrestamoDetallado(2, 1, 2, 1, DEVOLUCION);
+
+        biblioteca.anularPrestamo(2, "Registrado por error", new Date("2026-11-06T10:00:00Z"));
+
+        expect(avisos.length).toBe(2);
+        expect(avisos[1]?.idUsuario).toBe(3);
+        expect(biblioteca.obtenerListaEspera(1)).toEqual([]);
+    });
+});

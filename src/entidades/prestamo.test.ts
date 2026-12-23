@@ -103,4 +103,12 @@ describe("Prestamo", () => {
 
         expect(() => new Prestamo(-1, libro, usuario, new Date(), bibliotecario)).toThrow("El ID debe ser un entero positivo.");
     });
+
+    it("rechaza una fecha de préstamo inválida", () => {
+        const libro = new Libro(1, "1984", "George Orwell");
+        const usuario = new Usuario(1, "Ana", new PoliticaRegular(), new PoliticaMiembro());
+        const bibliotecario = new Bibliotecario(1, "Roberto");
+
+        expect(() => new Prestamo(1, libro, usuario, new Date(NaN), bibliotecario)).toThrow("La fecha del préstamo debe ser válida.");
+    });
 });

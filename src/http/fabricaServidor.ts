@@ -10,8 +10,20 @@ interface LibroRespuesta {
     readonly disponible: boolean;
 }
 
+type ErrorHttp = "RUTA_NO_ENCONTRADA" | "ERROR_INTERNO";
+
+interface DefinicionError {
+    readonly estado: number;
+    readonly mensaje: string;
+}
+
+const ERRORES_HTTP: Readonly<Record<ErrorHttp, DefinicionError>> = {
+    RUTA_NO_ENCONTRADA: { estado: 404, mensaje: "No existe ningún recurso en esa ruta." },
+    ERROR_INTERNO: { estado: 500, mensaje: "Error interno del servidor." }
+};
+
 interface ErrorRespuesta {
-    readonly error: string;
+    readonly error: ErrorHttp;
     readonly mensaje: string;
 }
 
@@ -35,9 +47,9 @@ async function atenderPeticion(
             return;
         }
 
-        enviarError(respuesta, 404, "RUTA_NO_ENCONTRADA", "No existe ningún recurso en esa ruta.");
+        enviarError(respuesta, "RUTA_NO_ENCONTRADA");
     } catch {
-        enviarError(respuesta, 500, "ERROR_INTERNO", "Error interno del servidor.");
+        enviarError(respuesta, "ERROR_INTERNO");
     }
 }
 
@@ -50,7 +62,8 @@ function convertirLibroARespuesta(libro: Libro): LibroRespuesta {
     };
 }
 
-function enviarError(respuesta: ServerResponse, estado: number, error: string, mensaje: string): void {
+function enviarError(respuesta: ServerResponse, error: ErrorHttp): void {
+    const { estado, mensaje } = ERRORES_HTTP[error];
     const cuerpo: ErrorRespuesta = { error, mensaje };
     enviarJson(respuesta, estado, cuerpo);
 }

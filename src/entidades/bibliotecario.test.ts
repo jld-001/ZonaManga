@@ -35,6 +35,7 @@ describe("Bibliotecario", () => {
         bibliotecario.desactivar();
 
         expect(bibliotecario.activar()).toBe(true);
+        expect(bibliotecario.estaActivo()).toBe(true);
     });
 
     it("rechaza un id inválido", () => {

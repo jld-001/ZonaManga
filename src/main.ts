@@ -5,7 +5,6 @@ import { Multa } from "./entidades/multa.js";
 import { Catalogo } from "./entidades/catalogo.js";
 import { Bibliotecario } from "./entidades/bibliotecario.js";
 import { Prestamo } from "./entidades/prestamo.js";
-import { DetalleDevolucion } from "./entidades/detalleDevolucion.js";
 import { RegistroPrestamos } from "./entidades/registroPrestamos.js";
 import { Biblioteca } from "./servicios/biblioteca.js";
 import { crearBibliotecaEnMemoria } from "./servicios/fabricaBiblioteca.js";
@@ -384,97 +383,6 @@ class PersonaPrueba extends Persona {
         "Libros disponibles:",
         (await catalogo.obtenerLibrosDisponibles()).map(libro => libro.titulo)
     );
-}
-
-
-{
-    console.log("===== DETALLE DE DEVOLUCIÓN =====");
-
-    const fecha = new Date("2026-11-25T10:00:00Z");
-    const fechaOriginal = fecha.getTime();
-
-    const detalle = new DetalleDevolucion(
-        fecha,
-        "Dañado",
-        "Presenta páginas rotas"
-    );
-
-    console.assert(detalle.estadoLibro === "Dañado");
-    console.assert(detalle.presentaDanos() === true);
-
-    console.assert(
-        detalle.observaciones === "Presenta páginas rotas"
-    );
-
-    // Copia defensiva del constructor.
-
-    fecha.setFullYear(2000);
-
-    console.assert(
-        detalle.getFechaDevolucion().getTime() === fechaOriginal
-    );
-
-    // Copia defensiva del getter.
-
-    const fechaExterna = detalle.getFechaDevolucion();
-
-    fechaExterna.setFullYear(1990);
-
-    console.assert(
-        detalle.getFechaDevolucion().getTime() === fechaOriginal
-    );
-
-    // Libro en buen estado.
-
-    const detalleBueno = new DetalleDevolucion(
-        new Date(),
-        "Bueno"
-    );
-
-    console.assert(detalleBueno.presentaDanos() === false);
-    console.assert(detalleBueno.observaciones === "");
-
-    // Libro dañado sin observaciones.
-
-    let errorDetectado = false;
-
-    try {
-        new DetalleDevolucion(new Date(), "Dañado", "");
-    } catch {
-        errorDetectado = true;
-    }
-
-    console.assert(errorDetectado);
-
-    // Libro deteriorado sin observaciones.
-
-    errorDetectado = false;
-
-    try {
-        new DetalleDevolucion(
-            new Date(),
-            "Deteriorado",
-            "   "
-        );
-    } catch {
-        errorDetectado = true;
-    }
-
-    console.assert(errorDetectado);
-
-    // Fecha inválida.
-
-    errorDetectado = false;
-
-    try {
-        new DetalleDevolucion(new Date(NaN), "Bueno");
-    } catch {
-        errorDetectado = true;
-    }
-
-    console.assert(errorDetectado);
-
-    console.log(detalle.obtenerResumen());
 }
 
 

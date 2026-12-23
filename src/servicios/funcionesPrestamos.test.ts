@@ -15,11 +15,12 @@ function prestarAAna() {
     const libro = new Libro(1, "1984", "George Orwell");
     const usuario = crearUsuario(1, "Ana");
     const registro = new RegistroPrestamos();
+    const bibliotecario = new Bibliotecario(1, "Roberto");
 
-    const prestamo = crearPrestamo(1, libro, usuario, new Bibliotecario(1, "Roberto"), registro);
+    const prestamo = crearPrestamo(1, libro, usuario, bibliotecario, registro);
     assert(prestamo !== null);
 
-    return { prestamo, libro, usuario, registro };
+    return { prestamo, libro, usuario, bibliotecario, registro };
 }
 
 describe("prestarLibro", () => {
@@ -137,6 +138,22 @@ describe("crearPrestamo", () => {
         expect(usuario.consultarPrestamosActivos()).toBe(1);
         expect(registro.consultarCantidadPrestamos()).toBe(1);
     });
+
+    it("guarda el bibliotecario que atiende el préstamo", () => {
+        const { prestamo, bibliotecario } = prestarAAna();
+
+        expect(prestamo.bibliotecario).toBe(bibliotecario);
+    });
+
+    it("no crea un préstamo si el bibliotecario está inactivo", () => {
+        const { usuario, bibliotecario, registro } = prestarAAna();
+        const libro = new Libro(2, "Física", "Serway");
+        bibliotecario.desactivar();
+
+        expect(crearPrestamo(2, libro, usuario, bibliotecario, registro)).toBe(null);
+        expect(libro.estaDisponible()).toBe(true);
+        expect(usuario.consultarPrestamosActivos()).toBe(1);
+    });
 });
 
 describe("finalizarPrestamo", () => {
@@ -182,5 +199,16 @@ describe("finalizarPrestamo", () => {
         assert(detalle !== null);
         expect(detalle.estadoLibro).toBe("Dañado");
         expect(detalle.presentaDanos()).toBe(true);
+    });
+
+    it("finaliza aunque el bibliotecario se haya desactivado", () => {
+        const { prestamo, libro, usuario, bibliotecario } = prestarAAna();
+        bibliotecario.desactivar();
+
+        expect(prestamo.estaActivo()).toBe(true);
+        expect(prestamo.bibliotecario.estaActivo()).toBe(false);
+        expect(finalizarPrestamo(prestamo, "Bueno")).toBe(true);
+        expect(libro.estaDisponible()).toBe(true);
+        expect(usuario.consultarPrestamosActivos()).toBe(0);
     });
 });

@@ -333,6 +333,19 @@ describe("Biblioteca: libro apartado", () => {
         biblioteca.revisarApartadosVencidos(new Date("2026-11-30T10:00:00Z"));
         expect(avisos.length).toBe(1);
     });
+
+    it("si el titular se lo lleva, no se avisa al siguiente aunque pase el plazo", async () => {
+        const { biblioteca, avisos } = await crearEscenarioConEspera();
+        await biblioteca.apuntarEnListaEspera(1, 2);
+        await biblioteca.apuntarEnListaEspera(1, 3);
+        biblioteca.finalizarPrestamo(1, "Bueno", "", DEVOLUCION);
+        await biblioteca.realizarPrestamoDetallado(2, 1, 2, 1, DEVOLUCION);
+
+        biblioteca.revisarApartadosVencidos(new Date("2026-11-07T10:00:00Z"));
+
+        expect(avisos.length).toBe(1);
+        expect(biblioteca.obtenerListaEspera(1)).toEqual([3]);
+    });
 });
 
 describe("Biblioteca: vencimiento del apartado", () => {

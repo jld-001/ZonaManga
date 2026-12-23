@@ -371,3 +371,90 @@ describe("RegistroPrestamos: preguntas de sí o no", () => {
         expect(registro.todosLosPrestamosSonConsistentes()).toBe(false);
     });
 });
+
+describe("RegistroPrestamos: estadísticas", () => {
+    it("suma y promedia los días de los préstamos devueltos", () => {
+        const { registro } = crearEscenario();
+
+        expect(registro.calcularTotalDiasPrestados()).toBe(15);
+        expect(registro.calcularPromedioDuracionPrestamos()).toBe(7.5);
+    });
+
+    it("da 0 de promedio si no hay ninguna devolución", () => {
+        const { activo } = crearEscenario();
+
+        expect(crearRegistroCon([activo]).calcularPromedioDuracionPrestamos()).toBe(0);
+        expect(new RegistroPrestamos().calcularPromedioDuracionPrestamos()).toBe(0);
+    });
+
+    it("encuentra el préstamo devuelto que más duró", () => {
+        const { registro, danado } = crearEscenario();
+
+        expect(registro.obtenerPrestamoDeMayorDuracion()).toBe(danado);
+        expect(new RegistroPrestamos().obtenerPrestamoDeMayorDuracion()).toBe(undefined);
+    });
+
+    it("ante un empate de duración se queda con el primero", () => {
+        const { finalizado, ana } = crearEscenario();
+        const otroDeCincoDias = new Prestamo(6, new Libro(6, "Rayuela", "Julio Cortázar"), ana, new Date("2026-11-20T10:00:00Z"), finalizado.bibliotecario);
+        assert(otroDeCincoDias.finalizar(new Date("2026-11-25T10:00:00Z"), "Bueno"));
+
+        expect(crearRegistroCon([finalizado, otroDeCincoDias]).obtenerPrestamoDeMayorDuracion()).toBe(finalizado);
+    });
+
+    it("cuenta los préstamos de cada libro, sin los anulados", () => {
+        const { registro, finalizado, ana } = crearEscenario();
+        const otraVezFisica = new Prestamo(6, finalizado.libro, ana, new Date("2026-11-12T10:00:00Z"), finalizado.bibliotecario);
+
+        expect(registro.contabilizarPrestamosPorLibro()).toEqual({ 1: 1, 2: 1, 3: 1, 5: 1 });
+        expect(crearRegistroCon([finalizado, otraVezFisica]).contabilizarPrestamosPorLibro()).toEqual({ 2: 2 });
+    });
+
+    it("cuenta las devoluciones por estado físico del libro", () => {
+        const { registro } = crearEscenario();
+
+        expect(registro.contabilizarPrestamosPorEstadoFisico()).toEqual({ Bueno: 1, Deteriorado: 0, Dañado: 1 });
+    });
+
+    it("resume las estadísticas generales sin contar los anulados", () => {
+        const { registro } = crearEscenario();
+
+        expect(registro.obtenerEstadisticasGenerales()).toEqual({
+            totalPrestamos: 4,
+            prestamosActivos: 2,
+            prestamosFinalizados: 2,
+            devolucionesConDanos: 1,
+            totalDiasPrestados: 15,
+            promedioDuracionDias: 7.5
+        });
+    });
+
+    it("da estadísticas a cero en un registro vacío", () => {
+        expect(new RegistroPrestamos().obtenerEstadisticasGenerales()).toEqual({
+            totalPrestamos: 0,
+            prestamosActivos: 0,
+            prestamosFinalizados: 0,
+            devolucionesConDanos: 0,
+            totalDiasPrestados: 0,
+            promedioDuracionDias: 0
+        });
+    });
+
+    it("entrega sin repetir los libros, bibliotecarios y usuarios que aparecen", () => {
+        const { registro, ana } = crearEscenario();
+        const usuarios = registro.obtenerUsuariosUnicos();
+
+        expect(registro.obtenerIdsLibrosUnicos()).toEqual([1, 2, 3, 4, 5]);
+        expect(registro.obtenerIdsBibliotecariosUnicos()).toEqual([1, 2]);
+        expect(usuarios.map(u => u.id)).toEqual([1, 2]);
+        expect(usuarios[0]).toBe(ana);
+        expect(registro.consultarCantidadUsuariosConPrestamos()).toBe(2);
+    });
+
+    it("no repite un libro que se prestó dos veces", () => {
+        const { finalizado, ana } = crearEscenario();
+        const otraVezFisica = new Prestamo(6, finalizado.libro, ana, new Date("2026-11-12T10:00:00Z"), finalizado.bibliotecario);
+
+        expect(crearRegistroCon([finalizado, otraVezFisica]).obtenerIdsLibrosUnicos()).toEqual([2]);
+    });
+});

@@ -58,4 +58,8 @@ describe("Multa", () => {
     it("rechaza un valor inicial que no es un entero positivo", () => {
         expect(() => new Multa(2, -1000)).toThrow("El valor inicial debe ser un entero positivo.");
     });
+
+    it("rechaza un id que no es un entero positivo", () => {
+        expect(() => new Multa(-1, 10000)).toThrow("El ID debe ser un entero positivo.");
+    });
 });

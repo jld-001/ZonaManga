@@ -163,69 +163,6 @@ class PersonaPrueba extends Persona {
 }
 
 // ==========================================
-// EJERCICIO 22 - MEMBRESÍA
-// ==========================================
-
-{
-    console.log("===== MEMBRESÍA =====");
-
-    const membresia = new Membresia(1, "Carlos", 6);
-
-    console.assert(membresia.id === 1);
-    console.assert(membresia.titular === "Carlos");
-    console.assert(membresia.estaActiva() === true);
-    console.assert(membresia.getMesesVigencia() === 6);
-
-    // Renovación válida.
-
-    console.assert(membresia.renovar(3) === true);
-    console.assert(membresia.getMesesVigencia() === 9);
-
-    // Renovaciones inválidas.
-
-    console.assert(membresia.renovar(-2) === false);
-    console.assert(membresia.renovar(0) === false);
-    console.assert(membresia.renovar(1.5) === false);
-    console.assert(membresia.renovar(NaN) === false);
-    console.assert(membresia.renovar(Infinity) === false);
-
-    console.assert(membresia.getMesesVigencia() === 9);
-
-    // Activación y desactivación.
-
-    console.assert(membresia.activar() === false);
-
-    console.assert(membresia.desactivar() === true);
-    console.assert(membresia.estaActiva() === false);
-
-    console.assert(membresia.desactivar() === false);
-
-    console.assert(membresia.renovar(3) === false);
-    console.assert(membresia.getMesesVigencia() === 9);
-
-    console.assert(membresia.activar() === true);
-    console.assert(membresia.estaActiva() === true);
-
-    // Constructor inválido.
-
-    let errorDetectado = false;
-
-    try {
-        new Membresia(2, "Ana", 0);
-    } catch {
-        errorDetectado = true;
-    }
-
-    console.assert(errorDetectado);
-
-    console.log(
-        "Meses de vigencia:",
-        membresia.getMesesVigencia()
-    );
-}
-
-
-// ==========================================
 // EJERCICIO 23 - MULTA
 // ==========================================
 

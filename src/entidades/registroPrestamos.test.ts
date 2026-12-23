@@ -128,6 +128,14 @@ describe("RegistroPrestamos: guardar y buscar", () => {
         expect(registro.buscarPrestamoActivoPorLibroYUsuario(2, ana)).toBe(undefined);
     });
 
+    it("reconoce al usuario por su id aunque llegue como otro objeto", () => {
+        const { registro, activo } = crearEscenario();
+        const otraAna = crearUsuario(1, "Ana");
+
+        expect(registro.buscarPrimerPrestamoActivoPorUsuario(otraAna)).toBe(activo);
+        expect(registro.buscarPrestamoActivoPorLibroYUsuario(1, otraAna)).toBe(activo);
+    });
+
     it("no encuentra nada en un registro vacío", () => {
         const registro = new RegistroPrestamos();
         const ana = crearUsuario(1, "Ana");

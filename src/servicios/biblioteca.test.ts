@@ -2,6 +2,7 @@ import { assert, describe, expect, it } from "vitest";
 import { Bibliotecario } from "../entidades/bibliotecario.js";
 import { Libro } from "../entidades/libro.js";
 import { Usuario } from "../entidades/usuario.js";
+import type { OyenteApartado } from "../interfaces/oyenteApartado.js";
 import type { RepositorioBibliotecarios } from "../interfaces/repositorioBibliotecarios.js";
 import type { RepositorioUsuarios } from "../interfaces/repositorioUsuarios.js";
 import { PoliticaMiembro } from "../politicas/politicaMiembro.js";
@@ -9,7 +10,8 @@ import { PoliticaRegular } from "../politicas/politicaRegular.js";
 import { RepositorioBibliotecariosMemoria } from "../repositorios/repositorioBibliotecariosMemoria.js";
 import { RepositorioLibrosMemoria } from "../repositorios/repositorioLibrosMemoria.js";
 import { RepositorioUsuariosMemoria } from "../repositorios/repositorioUsuariosMemoria.js";
-import type { ResultadoRealizacionPrestamo } from "../tipos/resultadoPrestamo.js";
+import type { Apartado } from "../tipos/apartado.js";
+import type { Resultado } from "../tipos/resultado.js";
 import { Biblioteca } from "./biblioteca.js";
 import { crearBibliotecaEnMemoria } from "./fabricaBiblioteca.js";
 
@@ -36,7 +38,7 @@ async function crearEscenario() {
     return { biblioteca, libro, otroLibro, ana, carlos, roberto };
 }
 
-async function motivoDelFallo(resultado: Promise<ResultadoRealizacionPrestamo>): Promise<string> {
+async function motivoDelFallo(resultado: Promise<Resultado<unknown, string>>): Promise<string> {
     const abierto = await resultado;
 
     return abierto.exito ? "EXITO" : abierto.error;
@@ -195,5 +197,198 @@ describe("Biblioteca: errores técnicos al prestar", () => {
         const biblioteca = new Biblioteca(5, "A La Vez", new RepositorioLibrosMemoria(), usuariosSinConexion, new RepositorioBibliotecariosMemoria());
 
         await expect(biblioteca.realizarPrestamoDetallado(1, 1, 1, 1, FECHA)).rejects.toThrow("Sin conexión con la base de datos");
+    });
+});
+
+const DEVOLUCION = new Date("2026-11-05T10:00:00Z");
+
+async function crearEscenarioConEspera() {
+    const escenario = await crearEscenario();
+    const beatriz = crearUsuario(3, "Beatriz");
+    assert(await escenario.biblioteca.registrarUsuario(beatriz));
+
+    const avisos: Apartado[] = [];
+    const grabadora: OyenteApartado = {
+        avisarApartado: apartado => {
+            avisos.push(apartado);
+        }
+    };
+    escenario.biblioteca.suscribirAvisosApartado(grabadora);
+
+    assert((await escenario.biblioteca.realizarPrestamoDetallado(1, 1, 1, 1, FECHA)).exito);
+
+    return { ...escenario, beatriz, avisos };
+}
+
+describe("Biblioteca: apuntarse en la lista de espera", () => {
+    it("apunta a los usuarios por orden de llegada", async () => {
+        const { biblioteca } = await crearEscenarioConEspera();
+
+        expect(await motivoDelFallo(biblioteca.apuntarEnListaEspera(1, 3))).toBe("EXITO");
+        expect(await motivoDelFallo(biblioteca.apuntarEnListaEspera(1, 2))).toBe("EXITO");
+        expect(biblioteca.obtenerListaEspera(1)).toEqual([3, 2]);
+    });
+
+    it("rechaza ids inválidos y libros o usuarios que no existen", async () => {
+        const { biblioteca } = await crearEscenarioConEspera();
+
+        expect(await motivoDelFallo(biblioteca.apuntarEnListaEspera(0, 2))).toBe("ID_INVALIDO");
+        expect(await motivoDelFallo(biblioteca.apuntarEnListaEspera(1, -1))).toBe("ID_INVALIDO");
+        expect(await motivoDelFallo(biblioteca.apuntarEnListaEspera(99, 99))).toBe("LIBRO_NO_ENCONTRADO");
+        expect(await motivoDelFallo(biblioteca.apuntarEnListaEspera(1, 99))).toBe("USUARIO_NO_ENCONTRADO");
+    });
+
+    it("no apunta para un libro disponible", async () => {
+        const { biblioteca } = await crearEscenarioConEspera();
+
+        expect(await motivoDelFallo(biblioteca.apuntarEnListaEspera(2, 2))).toBe("LIBRO_DISPONIBLE");
+    });
+
+    it("no apunta dos veces ni a quien ya tiene el libro", async () => {
+        const { biblioteca, carlos } = await crearEscenarioConEspera();
+        await biblioteca.apuntarEnListaEspera(1, 2);
+        carlos.suspender();
+
+        expect(await motivoDelFallo(biblioteca.apuntarEnListaEspera(1, 2))).toBe("YA_EN_LISTA_ESPERA");
+        expect(await motivoDelFallo(biblioteca.apuntarEnListaEspera(1, 1))).toBe("LIBRO_PRESTADO_AL_USUARIO");
+    });
+
+    it("dice por qué el usuario no puede apuntarse", async () => {
+        const { biblioteca, carlos } = await crearEscenarioConEspera();
+        carlos.suspender();
+
+        expect(await motivoDelFallo(biblioteca.apuntarEnListaEspera(1, 2))).toBe("USUARIO_SUSPENDIDO");
+        expect(biblioteca.obtenerListaEspera(1)).toEqual([]);
+    });
+});
+
+describe("Biblioteca: devolver con lista de espera", () => {
+    it("al devolver aparta el libro para el primero, le avisa solo a él y lo saca de la lista", async () => {
+        const { biblioteca, avisos } = await crearEscenarioConEspera();
+        await biblioteca.apuntarEnListaEspera(1, 2);
+        await biblioteca.apuntarEnListaEspera(1, 3);
+
+        expect(biblioteca.finalizarPrestamo(1, "Bueno", "", DEVOLUCION)).toBe(true);
+
+        expect(avisos.length).toBe(1);
+        expect(avisos[0]?.idLibro).toBe(1);
+        expect(avisos[0]?.idUsuario).toBe(2);
+        expect(biblioteca.obtenerListaEspera(1)).toEqual([3]);
+    });
+
+    it("el apartado dura dos días desde la devolución", async () => {
+        const { biblioteca, avisos } = await crearEscenarioConEspera();
+        await biblioteca.apuntarEnListaEspera(1, 2);
+
+        biblioteca.finalizarPrestamo(1, "Bueno", "", DEVOLUCION);
+
+        expect(avisos[0]?.fechaLimite.getTime()).toBe(new Date("2026-11-07T10:00:00Z").getTime());
+    });
+
+    it("sin nadie esperando no aparta ni avisa, y cualquiera puede llevárselo", async () => {
+        const { biblioteca, avisos } = await crearEscenarioConEspera();
+
+        biblioteca.finalizarPrestamo(1, "Bueno", "", DEVOLUCION);
+
+        expect(avisos.length).toBe(0);
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(2, 1, 3, 1, DEVOLUCION))).toBe("EXITO");
+    });
+
+    it("si la devolución falla, no aparta ni avisa", async () => {
+        const { biblioteca, avisos } = await crearEscenarioConEspera();
+        await biblioteca.apuntarEnListaEspera(1, 2);
+
+        expect(biblioteca.finalizarPrestamo(99, "Bueno", "", DEVOLUCION)).toBe(false);
+        expect(biblioteca.finalizarPrestamo(1, "Dañado", "", DEVOLUCION)).toBe(false);
+        expect(avisos.length).toBe(0);
+        expect(biblioteca.obtenerListaEspera(1)).toEqual([2]);
+    });
+});
+
+describe("Biblioteca: libro apartado", () => {
+    it("otro usuario no puede llevarse un libro apartado", async () => {
+        const { biblioteca } = await crearEscenarioConEspera();
+        await biblioteca.apuntarEnListaEspera(1, 2);
+        biblioteca.finalizarPrestamo(1, "Bueno", "", DEVOLUCION);
+
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(2, 1, 3, 1, DEVOLUCION))).toBe("LIBRO_APARTADO");
+    });
+
+    it("con el libro apartado para otro, sí se puede apuntar; el titular no", async () => {
+        const { biblioteca } = await crearEscenarioConEspera();
+        await biblioteca.apuntarEnListaEspera(1, 2);
+        biblioteca.finalizarPrestamo(1, "Bueno", "", DEVOLUCION);
+
+        expect(await motivoDelFallo(biblioteca.apuntarEnListaEspera(1, 3))).toBe("EXITO");
+        expect(await motivoDelFallo(biblioteca.apuntarEnListaEspera(1, 2))).toBe("LIBRO_DISPONIBLE");
+    });
+
+    it("al titular sí se le presta y el apartado se retira", async () => {
+        const { biblioteca, avisos } = await crearEscenarioConEspera();
+        await biblioteca.apuntarEnListaEspera(1, 2);
+        biblioteca.finalizarPrestamo(1, "Bueno", "", DEVOLUCION);
+
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(2, 1, 2, 1, DEVOLUCION))).toBe("EXITO");
+
+        biblioteca.revisarApartadosVencidos(new Date("2026-11-30T10:00:00Z"));
+        expect(avisos.length).toBe(1);
+    });
+});
+
+describe("Biblioteca: vencimiento del apartado", () => {
+    it("el apartado no vence solo: hace falta revisarlo", async () => {
+        const { biblioteca } = await crearEscenarioConEspera();
+        await biblioteca.apuntarEnListaEspera(1, 2);
+        biblioteca.finalizarPrestamo(1, "Bueno", "", DEVOLUCION);
+
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(2, 1, 3, 1, new Date("2026-11-20T10:00:00Z")))).toBe("LIBRO_APARTADO");
+    });
+
+    it("un segundo antes de la hora límite sigue apartado", async () => {
+        const { biblioteca, avisos } = await crearEscenarioConEspera();
+        await biblioteca.apuntarEnListaEspera(1, 2);
+        await biblioteca.apuntarEnListaEspera(1, 3);
+        biblioteca.finalizarPrestamo(1, "Bueno", "", DEVOLUCION);
+
+        biblioteca.revisarApartadosVencidos(new Date("2026-11-07T09:59:59Z"));
+
+        expect(avisos.length).toBe(1);
+        expect(biblioteca.obtenerListaEspera(1)).toEqual([3]);
+    });
+
+    it("a la hora límite exacta ya venció y pasa al siguiente, con plazo nuevo", async () => {
+        const { biblioteca, avisos } = await crearEscenarioConEspera();
+        await biblioteca.apuntarEnListaEspera(1, 2);
+        await biblioteca.apuntarEnListaEspera(1, 3);
+        biblioteca.finalizarPrestamo(1, "Bueno", "", DEVOLUCION);
+
+        biblioteca.revisarApartadosVencidos(new Date("2026-11-07T10:00:00Z"));
+
+        expect(avisos.length).toBe(2);
+        expect(avisos[1]?.idUsuario).toBe(3);
+        expect(avisos[1]?.fechaLimite.getTime()).toBe(new Date("2026-11-09T10:00:00Z").getTime());
+        expect(biblioteca.obtenerListaEspera(1)).toEqual([]);
+    });
+
+    it("si ya no queda nadie, el libro queda libre", async () => {
+        const { biblioteca, avisos } = await crearEscenarioConEspera();
+        await biblioteca.apuntarEnListaEspera(1, 2);
+        biblioteca.finalizarPrestamo(1, "Bueno", "", DEVOLUCION);
+
+        biblioteca.revisarApartadosVencidos(new Date("2026-11-07T10:00:00Z"));
+
+        expect(avisos.length).toBe(1);
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(2, 1, 3, 1, new Date("2026-11-07T10:00:00Z")))).toBe("EXITO");
+    });
+
+    it("cambiar la fecha del aviso recibido no cambia el apartado", async () => {
+        const { biblioteca, avisos } = await crearEscenarioConEspera();
+        await biblioteca.apuntarEnListaEspera(1, 2);
+        biblioteca.finalizarPrestamo(1, "Bueno", "", DEVOLUCION);
+
+        avisos[0]?.fechaLimite.setFullYear(2000);
+        biblioteca.revisarApartadosVencidos(new Date("2026-11-06T10:00:00Z"));
+
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(2, 1, 3, 1, new Date("2026-11-06T10:00:00Z")))).toBe("LIBRO_APARTADO");
     });
 });

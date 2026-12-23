@@ -451,6 +451,16 @@ describe("RegistroPrestamos: estadísticas", () => {
         expect(registro.consultarCantidadUsuariosConPrestamos()).toBe(2);
     });
 
+    it("si el mismo usuario llega como dos objetos, se queda con el primero", () => {
+        const { activo, ana } = crearEscenario();
+        const otraAna = crearUsuario(1, "Ana");
+        const deOtraAna = new Prestamo(6, new Libro(6, "Rayuela", "Julio Cortázar"), otraAna, new Date("2026-11-20T10:00:00Z"), activo.bibliotecario);
+        const usuarios = crearRegistroCon([activo, deOtraAna]).obtenerUsuariosUnicos();
+
+        expect(usuarios.length).toBe(1);
+        expect(usuarios[0]).toBe(ana);
+    });
+
     it("no repite un libro que se prestó dos veces", () => {
         const { finalizado, ana } = crearEscenario();
         const otraVezFisica = new Prestamo(6, finalizado.libro, ana, new Date("2026-11-12T10:00:00Z"), finalizado.bibliotecario);

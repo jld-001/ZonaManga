@@ -234,3 +234,58 @@ describe("RegistroPrestamos: listas filtradas", () => {
         expect(registro.consultarCantidadPrestamos()).toBe(5);
     });
 });
+
+describe("RegistroPrestamos: transformaciones", () => {
+    it("entrega los ids de todos los préstamos en orden", () => {
+        const { registro } = crearEscenario();
+
+        expect(registro.obtenerIdsPrestamos()).toEqual([1, 2, 3, 4, 5]);
+    });
+
+    it("entrega los títulos de los libros prestados ahora", () => {
+        const { registro } = crearEscenario();
+
+        expect(registro.obtenerTitulosLibrosPrestados()).toEqual(["1984", "El principito"]);
+    });
+
+    it("entrega el resumen de texto de cada préstamo", () => {
+        const { registro, activo } = crearEscenario();
+        const resumenes = registro.obtenerResumenesTextuales();
+
+        expect(resumenes.length).toBe(5);
+        expect(resumenes[0]).toBe(activo.obtenerResumen());
+    });
+
+    it("entrega el resumen de cada préstamo con su estado", () => {
+        const { registro } = crearEscenario();
+        const resumenes = registro.obtenerResumenesPrestamos();
+
+        expect(resumenes.map(r => r.id)).toEqual([1, 2, 3, 4, 5]);
+        expect(resumenes.map(r => r.estado)).toEqual(["Activo", "Finalizado", "Finalizado", "Anulado", "Activo"]);
+    });
+
+    it("entrega los resúmenes de los activos y del historial de un usuario", () => {
+        const { registro, ana, carlos } = crearEscenario();
+
+        expect(registro.obtenerResumenesPrestamosActivos().map(r => r.id)).toEqual([1, 5]);
+        expect(registro.obtenerResumenHistorialUsuario(ana).map(r => r.id)).toEqual([1, 2, 4, 5]);
+        expect(registro.obtenerResumenHistorialUsuario(carlos).map(r => r.usuario)).toEqual(["Carlos"]);
+    });
+
+    it("entrega el reporte de cada devolución, sin los anulados", () => {
+        const { registro } = crearEscenario();
+        const reportes = registro.obtenerReportesDevoluciones();
+
+        expect(reportes.map(r => r.idPrestamo)).toEqual([2, 3]);
+        expect(reportes.map(r => r.duracionDias)).toEqual([5, 10]);
+    });
+
+    it("entrega el reporte de las devoluciones con daños", () => {
+        const { registro } = crearEscenario();
+        const reportes = registro.obtenerReportesDevolucionesConDanos();
+
+        expect(reportes.map(r => r.idPrestamo)).toEqual([3]);
+        expect(reportes[0]?.presentaDanos).toBe(true);
+        expect(reportes[0]?.observaciones).toBe("Tapa rota");
+    });
+});

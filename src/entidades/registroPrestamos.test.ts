@@ -147,3 +147,90 @@ describe("RegistroPrestamos: guardar y buscar", () => {
         expect(registro.buscarPrestamoActivoPorLibroYUsuario(1, ana)).toBe(undefined);
     });
 });
+
+describe("RegistroPrestamos: listas filtradas", () => {
+    it("separa los préstamos activos de los finalizados", () => {
+        const { registro } = crearEscenario();
+
+        expect(registro.obtenerPrestamosActivos().map(p => p.id)).toEqual([1, 5]);
+        expect(registro.obtenerPrestamosFinalizados().map(p => p.id)).toEqual([2, 3]);
+    });
+
+    it("entrega el historial completo de un usuario, anulados incluidos", () => {
+        const { registro, ana, carlos } = crearEscenario();
+
+        expect(registro.obtenerHistorialUsuario(ana).map(p => p.id)).toEqual([1, 2, 4, 5]);
+        expect(registro.obtenerHistorialUsuario(carlos).map(p => p.id)).toEqual([3]);
+        expect(registro.obtenerHistorialUsuario(crearUsuario(1, "Ana")).map(p => p.id)).toEqual([1, 2, 4, 5]);
+    });
+
+    it("entrega solo los préstamos activos de un usuario", () => {
+        const { registro, ana, carlos } = crearEscenario();
+
+        expect(registro.obtenerPrestamosActivosPorUsuario(ana).map(p => p.id)).toEqual([1, 5]);
+        expect(registro.obtenerPrestamosActivosPorUsuario(carlos).map(p => p.id)).toEqual([]);
+        expect(registro.obtenerPrestamosActivosPorUsuario(crearUsuario(1, "Ana")).map(p => p.id)).toEqual([1, 5]);
+    });
+
+    it("entrega el historial de un libro", () => {
+        const { registro } = crearEscenario();
+
+        expect(registro.obtenerHistorialLibro(1).map(p => p.id)).toEqual([1]);
+        expect(registro.obtenerHistorialLibro(99).map(p => p.id)).toEqual([]);
+    });
+
+    it("entrega los préstamos que atendió un bibliotecario", () => {
+        const { registro } = crearEscenario();
+
+        expect(registro.obtenerPrestamosPorBibliotecario(1).map(p => p.id)).toEqual([1, 2]);
+        expect(registro.obtenerPrestamosPorBibliotecario(2).map(p => p.id)).toEqual([3, 4, 5]);
+        expect(registro.obtenerPrestamosPorBibliotecario(99).map(p => p.id)).toEqual([]);
+    });
+
+    it("entrega las devoluciones con daños", () => {
+        const { registro } = crearEscenario();
+
+        expect(registro.obtenerDevolucionesConDanos().map(p => p.id)).toEqual([3]);
+    });
+
+    it("entrega los préstamos de un rango de fechas, con los dos bordes incluidos", () => {
+        const { registro } = crearEscenario();
+
+        const enRango = registro.obtenerPrestamosPorRangoFechas(new Date("2026-11-05T10:00:00Z"), new Date("2026-11-15T10:00:00Z"));
+
+        expect(enRango.map(p => p.id)).toEqual([2, 3, 4]);
+    });
+
+    it("con los dos bordes iguales entrega el préstamo de ese instante", () => {
+        const { registro } = crearEscenario();
+
+        expect(registro.obtenerPrestamosPorRangoFechas(new Date("2026-11-10T10:00:00Z"), new Date("2026-11-10T10:00:00Z")).map(p => p.id)).toEqual([3]);
+    });
+
+    it("con un rango que lo abarca todo entrega todos los préstamos", () => {
+        const { registro } = crearEscenario();
+
+        expect(registro.obtenerPrestamosPorRangoFechas(new Date("2026-11-01T00:00:00Z"), new Date("2026-11-30T23:59:59Z")).length).toBe(5);
+    });
+
+    it("no entrega nada con un rango sin coincidencias, invertido o con fechas inválidas", () => {
+        const { registro } = crearEscenario();
+
+        expect(registro.obtenerPrestamosPorRangoFechas(new Date("2026-10-01T00:00:00Z"), new Date("2026-10-31T23:59:59Z")).length).toBe(0);
+        expect(registro.obtenerPrestamosPorRangoFechas(new Date("2026-11-20T00:00:00Z"), new Date("2026-11-01T00:00:00Z")).length).toBe(0);
+        expect(registro.obtenerPrestamosPorRangoFechas(new Date(NaN), new Date("2026-11-20T00:00:00Z")).length).toBe(0);
+        expect(registro.obtenerPrestamosPorRangoFechas(new Date("2026-11-01T00:00:00Z"), new Date(NaN)).length).toBe(0);
+    });
+
+    it("no cambia si se modifica una lista filtrada que entrega", () => {
+        const { registro } = crearEscenario();
+        const activos = registro.obtenerPrestamosActivos();
+        const enRango = registro.obtenerPrestamosPorRangoFechas(new Date("2026-11-01T00:00:00Z"), new Date("2026-11-30T23:59:59Z"));
+
+        activos.length = 0;
+        enRango.length = 0;
+
+        expect(registro.obtenerPrestamosActivos().length).toBe(2);
+        expect(registro.consultarCantidadPrestamos()).toBe(5);
+    });
+});

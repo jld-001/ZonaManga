@@ -18,6 +18,8 @@ function crearEscenario() {
     const laura = new Bibliotecario(2, "Laura");
 
     const activo = new Prestamo(1, new Libro(1, "1984", "George Orwell"), ana, new Date("2026-11-01T10:00:00Z"), roberto);
+    assert(activo.libro.prestar());
+    assert(ana.registrarPrestamo());
 
     const finalizado = new Prestamo(2, new Libro(2, "Física", "Serway"), ana, new Date("2026-11-05T10:00:00Z"), roberto);
     assert(finalizado.finalizar(new Date("2026-11-10T10:00:00Z"), "Bueno"));
@@ -29,14 +31,22 @@ function crearEscenario() {
     assert(anulado.anular(new Date("2026-11-16T10:00:00Z"), "Registrado por error"));
 
     const segundoActivo = new Prestamo(5, new Libro(5, "El principito", "Antoine de Saint-Exupéry"), ana, new Date("2026-11-18T10:00:00Z"), laura);
+    assert(segundoActivo.libro.prestar());
+    assert(ana.registrarPrestamo());
 
+    const registro = crearRegistroCon([activo, finalizado, danado, anulado, segundoActivo]);
+
+    return { registro, ana, carlos, activo, finalizado, danado, anulado, segundoActivo };
+}
+
+function crearRegistroCon(prestamos: Prestamo[]): RegistroPrestamos {
     const registro = new RegistroPrestamos();
 
-    for (const prestamo of [activo, finalizado, danado, anulado, segundoActivo]) {
+    for (const prestamo of prestamos) {
         assert(registro.registrarPrestamo(prestamo));
     }
 
-    return { registro, ana, carlos, activo, finalizado, danado, anulado, segundoActivo };
+    return registro;
 }
 
 describe("RegistroPrestamos: guardar y buscar", () => {
@@ -287,5 +297,77 @@ describe("RegistroPrestamos: transformaciones", () => {
         expect(reportes.map(r => r.idPrestamo)).toEqual([3]);
         expect(reportes[0]?.presentaDanos).toBe(true);
         expect(reportes[0]?.observaciones).toBe("Tapa rota");
+    });
+});
+
+describe("RegistroPrestamos: preguntas de sí o no", () => {
+    it("sabe si hay préstamos activos", () => {
+        const { registro, finalizado } = crearEscenario();
+
+        expect(registro.existenPrestamosActivos()).toBe(true);
+        expect(crearRegistroCon([finalizado]).existenPrestamosActivos()).toBe(false);
+        expect(new RegistroPrestamos().existenPrestamosActivos()).toBe(false);
+    });
+
+    it("sabe si un usuario tiene préstamos activos", () => {
+        const { registro, ana, carlos } = crearEscenario();
+
+        expect(registro.usuarioTienePrestamosActivos(ana)).toBe(true);
+        expect(registro.usuarioTienePrestamosActivos(carlos)).toBe(false);
+        expect(registro.usuarioTienePrestamosActivos(crearUsuario(1, "Ana"))).toBe(true);
+    });
+
+    it("sabe si un libro está prestado ahora", () => {
+        const { registro } = crearEscenario();
+
+        expect(registro.libroTienePrestamoActivo(1)).toBe(true);
+        expect(registro.libroTienePrestamoActivo(2)).toBe(false);
+        expect(registro.libroTienePrestamoActivo(4)).toBe(false);
+        expect(registro.libroTienePrestamoActivo(99)).toBe(false);
+    });
+
+    it("sabe si hubo devoluciones con daños", () => {
+        const { registro, finalizado } = crearEscenario();
+
+        expect(registro.existenDevolucionesConDanos()).toBe(true);
+        expect(crearRegistroCon([finalizado]).existenDevolucionesConDanos()).toBe(false);
+    });
+
+    it("dice que todos están finalizados cuando no queda ninguno activo, anulados incluidos", () => {
+        const { registro, finalizado, danado, anulado } = crearEscenario();
+
+        expect(registro.todosLosPrestamosEstanFinalizados()).toBe(false);
+        expect(crearRegistroCon([finalizado, danado]).todosLosPrestamosEstanFinalizados()).toBe(true);
+        expect(crearRegistroCon([anulado]).todosLosPrestamosEstanFinalizados()).toBe(true);
+        expect(new RegistroPrestamos().todosLosPrestamosEstanFinalizados()).toBe(true);
+    });
+
+    it("sabe si todas las devoluciones fueron sin daños", () => {
+        const { registro, finalizado } = crearEscenario();
+
+        expect(registro.todosLosPrestamosFinalizadosSinDanos()).toBe(false);
+        expect(crearRegistroCon([finalizado]).todosLosPrestamosFinalizadosSinDanos()).toBe(true);
+        expect(new RegistroPrestamos().todosLosPrestamosFinalizadosSinDanos()).toBe(true);
+    });
+
+    it("comprueba que los préstamos cuadran con sus libros y usuarios", () => {
+        const { registro } = crearEscenario();
+
+        expect(registro.todosLosPrestamosSonConsistentes()).toBe(true);
+    });
+
+    it("detecta un préstamo activo cuyo libro figura como disponible", () => {
+        const { registro, activo } = crearEscenario();
+        activo.libro.devolver();
+
+        expect(registro.todosLosPrestamosSonConsistentes()).toBe(false);
+    });
+
+    it("detecta un préstamo activo de un usuario que no tiene préstamos", () => {
+        const { registro, ana } = crearEscenario();
+        ana.registrarDevolucion();
+        ana.registrarDevolucion();
+
+        expect(registro.todosLosPrestamosSonConsistentes()).toBe(false);
     });
 });

@@ -93,6 +93,83 @@ describe("Servidor HTTP: GET /libros", () => {
     });
 });
 
+describe("Servidor HTTP: GET /libros/:id", () => {
+    it("responde 200 con el libro en JSON", async () => {
+        const { url } = await crearEscenario();
+
+        const respuesta = await fetch(`${url}/libros/2`);
+
+        expect(respuesta.status).toBe(200);
+        expect(respuesta.headers.get("content-type")).toBe("application/json; charset=utf-8");
+        expect(await respuesta.json()).toEqual(
+            { id: 2, titulo: "Re:Zero, vol. 1", autor: "Tappei Nagatsuki", disponible: false }
+        );
+    });
+
+    it("responde 404 con LIBRO_NO_ENCONTRADO si el libro no existe", async () => {
+        const { url } = await crearEscenario();
+
+        const respuesta = await fetch(`${url}/libros/99`);
+
+        expect(respuesta.status).toBe(404);
+        expect(await respuesta.json()).toEqual({
+            error: "LIBRO_NO_ENCONTRADO",
+            mensaje: "No existe ningún libro con ese id."
+        });
+    });
+
+    it.each(["abc", "0", "-1", "1.5", "0x10", "1e3", "99999999999999999999"])(
+        "responde 400 con ID_INVALIDO a /libros/%s",
+        async textoId => {
+            const { url } = await crearEscenario();
+
+            const respuesta = await fetch(`${url}/libros/${textoId}`);
+
+            expect(respuesta.status).toBe(400);
+            expect(await respuesta.json()).toEqual({
+                error: "ID_INVALIDO",
+                mensaje: "El id debe ser un entero positivo."
+            });
+        }
+    );
+
+    it("responde 400 a /libros/ con la barra final, porque el id está vacío", async () => {
+        const { url } = await crearEscenario();
+
+        const respuesta = await fetch(`${url}/libros/`);
+
+        expect(respuesta.status).toBe(400);
+        expect(await respuesta.json()).toEqual({
+            error: "ID_INVALIDO",
+            mensaje: "El id debe ser un entero positivo."
+        });
+    });
+
+    it("acepta ceros a la izquierda, porque solo hay dígitos", async () => {
+        const { url } = await crearEscenario();
+
+        const respuesta = await fetch(`${url}/libros/001`);
+
+        expect(respuesta.status).toBe(200);
+        expect(await respuesta.json()).toEqual(
+            { id: 1, titulo: "One Piece, vol. 1", autor: "Eiichiro Oda", disponible: true }
+        );
+    });
+
+    it("responde 500 si el repositorio falla al buscar el libro", async () => {
+        const biblioteca = new Biblioteca(4, "Sin Libros", librosSinConexion, new RepositorioUsuariosMemoria(), new RepositorioBibliotecariosMemoria());
+        const url = await arrancar(biblioteca);
+
+        const respuesta = await fetch(`${url}/libros/1`);
+
+        expect(respuesta.status).toBe(500);
+        expect(await respuesta.json()).toEqual({
+            error: "ERROR_INTERNO",
+            mensaje: "Error interno del servidor."
+        });
+    });
+});
+
 describe("Servidor HTTP: rutas desconocidas", () => {
     it("responde 404 con código y mensaje a una ruta que no existe", async () => {
         const { url } = await crearEscenario();
@@ -111,6 +188,42 @@ describe("Servidor HTTP: rutas desconocidas", () => {
         const { url } = await crearEscenario();
 
         const respuesta = await fetch(`${url}/libros`, { method: "PUT" });
+
+        expect(respuesta.status).toBe(404);
+        expect(await respuesta.json()).toEqual({
+            error: "RUTA_NO_ENCONTRADA",
+            mensaje: "No existe ningún recurso en esa ruta."
+        });
+    });
+
+    it("responde 404 a /libros/1 con un método que no es GET", async () => {
+        const { url } = await crearEscenario();
+
+        const respuesta = await fetch(`${url}/libros/1`, { method: "PUT" });
+
+        expect(respuesta.status).toBe(404);
+        expect(await respuesta.json()).toEqual({
+            error: "RUTA_NO_ENCONTRADA",
+            mensaje: "No existe ningún recurso en esa ruta."
+        });
+    });
+
+    it("responde 404 a un id detrás de otro recurso", async () => {
+        const { url } = await crearEscenario();
+
+        const respuesta = await fetch(`${url}/mangas/1`);
+
+        expect(respuesta.status).toBe(404);
+        expect(await respuesta.json()).toEqual({
+            error: "RUTA_NO_ENCONTRADA",
+            mensaje: "No existe ningún recurso en esa ruta."
+        });
+    });
+
+    it("responde 404 a una ruta con más piezas detrás del id", async () => {
+        const { url } = await crearEscenario();
+
+        const respuesta = await fetch(`${url}/libros/1/extra`);
 
         expect(respuesta.status).toBe(404);
         expect(await respuesta.json()).toEqual({

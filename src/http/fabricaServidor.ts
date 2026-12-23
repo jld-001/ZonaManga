@@ -2,6 +2,7 @@ import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import type { Libro } from "../entidades/libro.js";
 import type { Biblioteca } from "../servicios/biblioteca.js";
 import { createServer } from "node:http";
+import { esEnteroPositivo } from "../utilidades/typeGuards.js";
 
 interface LibroRespuesta {
     readonly id: number;
@@ -10,7 +11,7 @@ interface LibroRespuesta {
     readonly disponible: boolean;
 }
 
-type ErrorHttp = "RUTA_NO_ENCONTRADA" | "ERROR_INTERNO";
+type ErrorHttp = "RUTA_NO_ENCONTRADA" | "ID_INVALIDO" | "LIBRO_NO_ENCONTRADO" | "ERROR_INTERNO";
 
 interface DefinicionError {
     readonly estado: number;
@@ -19,6 +20,8 @@ interface DefinicionError {
 
 const ERRORES_HTTP: Readonly<Record<ErrorHttp, DefinicionError>> = {
     RUTA_NO_ENCONTRADA: { estado: 404, mensaje: "No existe ningún recurso en esa ruta." },
+    ID_INVALIDO: { estado: 400, mensaje: "El id debe ser un entero positivo." },
+    LIBRO_NO_ENCONTRADO: { estado: 404, mensaje: "No existe ningún libro con ese id." },
     ERROR_INTERNO: { estado: 500, mensaje: "Error interno del servidor." }
 };
 
@@ -40,10 +43,16 @@ async function atenderPeticion(
 ): Promise<void> {
     try {
         const ruta = new URL(peticion.url ?? "/", "http://localhost").pathname;
+        const partes = ruta.split("/");
+        const textoId = partes[2];
 
         if (peticion.method === "GET" && ruta === "/libros") {
-            const libros = await biblioteca.obtenerLibros();
-            enviarJson(respuesta, 200, libros.map(convertirLibroARespuesta));
+            await atenderListaLibros(biblioteca, respuesta);
+            return;
+        }
+
+        if (peticion.method === "GET" && partes.length === 3 && partes[1] === "libros" && textoId !== undefined) {
+            await atenderLibro(biblioteca, textoId, respuesta);
             return;
         }
 
@@ -51,6 +60,39 @@ async function atenderPeticion(
     } catch {
         enviarError(respuesta, "ERROR_INTERNO");
     }
+}
+
+async function atenderListaLibros(biblioteca: Biblioteca, respuesta: ServerResponse): Promise<void> {
+    const libros = await biblioteca.obtenerLibros();
+    enviarJson(respuesta, 200, libros.map(convertirLibroARespuesta));
+}
+
+async function atenderLibro(biblioteca: Biblioteca, textoId: string, respuesta: ServerResponse): Promise<void> {
+    const id = convertirTextoAId(textoId);
+
+    if (id === undefined) {
+        enviarError(respuesta, "ID_INVALIDO");
+        return;
+    }
+
+    const libro = await biblioteca.buscarLibroPorId(id);
+
+    if (libro === undefined) {
+        enviarError(respuesta, "LIBRO_NO_ENCONTRADO");
+        return;
+    }
+
+    enviarJson(respuesta, 200, convertirLibroARespuesta(libro));
+}
+
+function convertirTextoAId(texto: string): number | undefined {
+    if (!/^[0-9]+$/.test(texto)) {
+        return undefined;
+    }
+
+    const id = Number(texto);
+
+    return esEnteroPositivo(id) ? id : undefined;
 }
 
 function convertirLibroARespuesta(libro: Libro): LibroRespuesta {

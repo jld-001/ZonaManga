@@ -378,6 +378,25 @@ describe("Biblioteca: libro apartado", () => {
         expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(2, 1, 3, 1, DEVOLUCION))).toBe("LIBRO_APARTADO");
     });
 
+    it("no se puede retirar un libro apartado, y el titular aún puede llevárselo", async () => {
+        const { biblioteca } = await crearEscenarioConEspera();
+        await biblioteca.apuntarEnListaEspera(1, 2);
+        biblioteca.finalizarPrestamo(1, "Bueno", "", DEVOLUCION);
+
+        expect(await motivoDelFallo(biblioteca.retirarLibro(1))).toBe("LIBRO_APARTADO");
+        expect(await biblioteca.existeLibro(1)).toBe(true);
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(2, 1, 2, 1, DEVOLUCION))).toBe("EXITO");
+    });
+
+    it("cuando el apartado vence sin nadie más esperando, el libro ya se puede retirar", async () => {
+        const { biblioteca } = await crearEscenarioConEspera();
+        await biblioteca.apuntarEnListaEspera(1, 2);
+        biblioteca.finalizarPrestamo(1, "Bueno", "", DEVOLUCION);
+        biblioteca.revisarApartadosVencidos(new Date("2026-11-08T10:00:00Z"));
+
+        expect(await motivoDelFallo(biblioteca.retirarLibro(1))).toBe("EXITO");
+    });
+
     it("con el libro apartado para otro, sí se puede apuntar; el titular no", async () => {
         const { biblioteca } = await crearEscenarioConEspera();
         await biblioteca.apuntarEnListaEspera(1, 2);

@@ -114,6 +114,10 @@ export class Biblioteca {
             return crearFallo("LIBRO_NO_DISPONIBLE");
         }
 
+        if (this.listaEspera.buscarApartado(id) !== undefined) {
+            return crearFallo("LIBRO_APARTADO");
+        }
+
         if (!(await this.catalogo.eliminarLibro(id))) {
             return crearFallo("ERROR_RETIRADA");
         }

@@ -2,6 +2,7 @@ import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import type { Libro } from "../entidades/libro.js";
 import type { Biblioteca } from "../servicios/biblioteca.js";
 import type { ErrorImportacionLibro } from "../servicios/servicioImportacion.js";
+import type { ErrorRetiradaLibro } from "../tipos/resultadoRetirada.js";
 import { createServer } from "node:http";
 import { text } from "node:stream/consumers";
 import { ServicioImportacion } from "../servicios/servicioImportacion.js";
@@ -14,7 +15,7 @@ interface LibroRespuesta {
     readonly disponible: boolean;
 }
 
-type ErrorHttp = "RUTA_NO_ENCONTRADA" | "ID_INVALIDO" | "LIBRO_NO_ENCONTRADO" | "ERROR_INTERNO" | ErrorImportacionLibro;
+type ErrorHttp = "RUTA_NO_ENCONTRADA" | "ID_INVALIDO" | "LIBRO_NO_ENCONTRADO" | "ERROR_INTERNO" | ErrorImportacionLibro | ErrorRetiradaLibro;
 
 interface DefinicionError {
     readonly estado: number;
@@ -31,6 +32,9 @@ const ERRORES_HTTP: Readonly<Record<ErrorHttp, DefinicionError>> = {
     AUTOR_INVALIDO: { estado: 400, mensaje: "El autor es obligatorio." },
     LIBRO_DUPLICADO: { estado: 409, mensaje: "Ya existe un libro con ese id." },
     ERROR_REGISTRO: { estado: 409, mensaje: "No se pudo registrar el libro: el id acaba de ocuparse." },
+    LIBRO_NO_DISPONIBLE: { estado: 409, mensaje: "El libro está prestado." },
+    LIBRO_APARTADO: { estado: 409, mensaje: "El libro está apartado para un usuario de la lista de espera." },
+    ERROR_RETIRADA: { estado: 409, mensaje: "No se pudo retirar el libro: cambió mientras se atendía la petición." },
     ERROR_INTERNO: { estado: 500, mensaje: "Error interno del servidor." }
 };
 
@@ -65,9 +69,16 @@ async function atenderPeticion(
             return;
         }
 
-        if (peticion.method === "GET" && partes.length === 3 && partes[1] === "libros" && textoId !== undefined) {
-            await atenderLibro(biblioteca, textoId, respuesta);
-            return;
+        if (partes.length === 3 && partes[1] === "libros" && textoId !== undefined) {
+            if (peticion.method === "GET") {
+                await atenderLibro(biblioteca, textoId, respuesta);
+                return;
+            }
+
+            if (peticion.method === "DELETE") {
+                await atenderRetiradaLibro(biblioteca, textoId, respuesta);
+                return;
+            }
         }
 
         enviarError(respuesta, "RUTA_NO_ENCONTRADA");
@@ -114,6 +125,25 @@ async function atenderLibro(biblioteca: Biblioteca, textoId: string, respuesta: 
     }
 
     enviarJson(respuesta, 200, convertirLibroARespuesta(libro));
+}
+
+async function atenderRetiradaLibro(biblioteca: Biblioteca, textoId: string, respuesta: ServerResponse): Promise<void> {
+    const id = convertirTextoAId(textoId);
+
+    if (id === undefined) {
+        enviarError(respuesta, "ID_INVALIDO");
+        return;
+    }
+
+    const resultado = await biblioteca.retirarLibro(id);
+
+    if (!resultado.exito) {
+        enviarError(respuesta, resultado.error);
+        return;
+    }
+
+    respuesta.writeHead(204);
+    respuesta.end();
 }
 
 function convertirTextoAId(texto: string): number | undefined {

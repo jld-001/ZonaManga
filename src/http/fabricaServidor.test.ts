@@ -1,7 +1,11 @@
 import type { Server } from "node:http";
 import { afterEach, assert, describe, expect, it } from "vitest";
+import { Bibliotecario } from "../entidades/bibliotecario.js";
 import { Libro } from "../entidades/libro.js";
+import { Usuario } from "../entidades/usuario.js";
 import type { RepositorioLibros } from "../interfaces/repositorioLibros.js";
+import { PoliticaMiembro } from "../politicas/politicaMiembro.js";
+import { PoliticaRegular } from "../politicas/politicaRegular.js";
 import { RepositorioBibliotecariosMemoria } from "../repositorios/repositorioBibliotecariosMemoria.js";
 import { RepositorioUsuariosMemoria } from "../repositorios/repositorioUsuariosMemoria.js";
 import { Biblioteca } from "../servicios/biblioteca.js";
@@ -72,6 +76,28 @@ const librosQuePierdenLaCarrera: RepositorioLibros = {
     eliminarLibro: noSeUsa,
     consultarCantidadLibros: noSeUsa
 };
+
+const librosQueCambianAlBorrar: RepositorioLibros = {
+    existeLibro: noSeUsa,
+    registrarLibro: noSeUsa,
+    buscarLibroPorId: async () => new Libro(1, "One Piece, vol. 1", "Eiichiro Oda"),
+    obtenerLibros: noSeUsa,
+    eliminarLibro: async () => false,
+    consultarCantidadLibros: noSeUsa
+};
+
+async function crearEscenarioConApartado() {
+    const biblioteca = crearBibliotecaEnMemoria(7, "Con apartado");
+    assert(await biblioteca.registrarLibro(new Libro(1, "One Piece, vol. 1", "Eiichiro Oda")));
+    assert(await biblioteca.registrarUsuario(new Usuario(1, "Ana", new PoliticaRegular(), new PoliticaMiembro())));
+    assert(await biblioteca.registrarUsuario(new Usuario(2, "Carlos", new PoliticaRegular(), new PoliticaMiembro())));
+    assert(await biblioteca.registrarBibliotecario(new Bibliotecario(1, "Roberto")));
+    assert((await biblioteca.realizarPrestamoDetallado(1, 1, 1, 1, new Date("2026-11-01T10:00:00Z"))).exito);
+    assert((await biblioteca.apuntarEnListaEspera(1, 2)).exito);
+    assert(biblioteca.finalizarPrestamo(1, "Bueno", "", new Date("2026-11-05T10:00:00Z")));
+
+    return { biblioteca, url: await arrancar(biblioteca) };
+}
 
 async function enviarAlta(url: string, cuerpo: string): Promise<Response> {
     return fetch(`${url}/libros`, {
@@ -296,6 +322,119 @@ describe("Servidor HTTP: POST /libros", () => {
     });
 });
 
+describe("Servidor HTTP: DELETE /libros/:id", () => {
+    it("responde 204 sin cuerpo y el libro deja de existir", async () => {
+        const { url } = await crearEscenario();
+
+        const respuesta = await fetch(`${url}/libros/1`, { method: "DELETE" });
+
+        expect(respuesta.status).toBe(204);
+        expect(respuesta.headers.get("content-type")).toBeNull();
+        expect(await respuesta.text()).toBe("");
+
+        const consulta = await fetch(`${url}/libros/1`);
+
+        expect(consulta.status).toBe(404);
+        expect(await consulta.json()).toEqual({
+            error: "LIBRO_NO_ENCONTRADO",
+            mensaje: "No existe ningún libro con ese id."
+        });
+    });
+
+    it("responde 404 con LIBRO_NO_ENCONTRADO si el libro no existe", async () => {
+        const { url } = await crearEscenario();
+
+        const respuesta = await fetch(`${url}/libros/99`, { method: "DELETE" });
+
+        expect(respuesta.status).toBe(404);
+        expect(await respuesta.json()).toEqual({
+            error: "LIBRO_NO_ENCONTRADO",
+            mensaje: "No existe ningún libro con ese id."
+        });
+    });
+
+    it("responde 400 con ID_INVALIDO si el id no es válido", async () => {
+        const { url } = await crearEscenario();
+
+        const respuesta = await fetch(`${url}/libros/abc`, { method: "DELETE" });
+
+        expect(respuesta.status).toBe(400);
+        expect(await respuesta.json()).toEqual({
+            error: "ID_INVALIDO",
+            mensaje: "El id debe ser un entero positivo."
+        });
+    });
+
+    it("responde 409 con LIBRO_NO_DISPONIBLE si el libro está prestado, y lo conserva", async () => {
+        const { url } = await crearEscenario();
+
+        const respuesta = await fetch(`${url}/libros/2`, { method: "DELETE" });
+
+        expect(respuesta.status).toBe(409);
+        expect(await respuesta.json()).toEqual({
+            error: "LIBRO_NO_DISPONIBLE",
+            mensaje: "El libro está prestado."
+        });
+
+        const consulta = await fetch(`${url}/libros/2`);
+
+        expect(consulta.status).toBe(200);
+        expect(await consulta.json()).toEqual(
+            { id: 2, titulo: "Re:Zero, vol. 1", autor: "Tappei Nagatsuki", disponible: false }
+        );
+    });
+
+    it("responde 409 con LIBRO_APARTADO si el libro espera a alguien de la lista", async () => {
+        const { url } = await crearEscenarioConApartado();
+
+        const respuesta = await fetch(`${url}/libros/1`, { method: "DELETE" });
+
+        expect(respuesta.status).toBe(409);
+        expect(await respuesta.json()).toEqual({
+            error: "LIBRO_APARTADO",
+            mensaje: "El libro está apartado para un usuario de la lista de espera."
+        });
+    });
+
+    it("responde 409 con ERROR_RETIRADA si el libro cambia mientras se atiende", async () => {
+        const biblioteca = new Biblioteca(8, "Cambia", librosQueCambianAlBorrar, new RepositorioUsuariosMemoria(), new RepositorioBibliotecariosMemoria());
+        const url = await arrancar(biblioteca);
+
+        const respuesta = await fetch(`${url}/libros/1`, { method: "DELETE" });
+
+        expect(respuesta.status).toBe(409);
+        expect(await respuesta.json()).toEqual({
+            error: "ERROR_RETIRADA",
+            mensaje: "No se pudo retirar el libro: cambió mientras se atendía la petición."
+        });
+    });
+
+    it("responde 500 si el repositorio falla al retirar", async () => {
+        const biblioteca = new Biblioteca(9, "Sin Libros", librosSinConexion, new RepositorioUsuariosMemoria(), new RepositorioBibliotecariosMemoria());
+        const url = await arrancar(biblioteca);
+
+        const respuesta = await fetch(`${url}/libros/1`, { method: "DELETE" });
+
+        expect(respuesta.status).toBe(500);
+        expect(await respuesta.json()).toEqual({
+            error: "ERROR_INTERNO",
+            mensaje: "Error interno del servidor."
+        });
+    });
+
+    it("responde 404 a DELETE /libros, sin id", async () => {
+        const { url } = await crearEscenario();
+
+        const respuesta = await fetch(`${url}/libros`, { method: "DELETE" });
+
+        expect(respuesta.status).toBe(404);
+        expect(await respuesta.json()).toEqual({
+            error: "RUTA_NO_ENCONTRADA",
+            mensaje: "No existe ningún recurso en esa ruta."
+        });
+    });
+});
+
 describe("Servidor HTTP: rutas desconocidas", () => {
     it("responde 404 con código y mensaje a una ruta que no existe", async () => {
         const { url } = await crearEscenario();
@@ -322,7 +461,7 @@ describe("Servidor HTTP: rutas desconocidas", () => {
         });
     });
 
-    it("responde 404 a /libros/1 con un método que no es GET", async () => {
+    it("responde 404 a /libros/1 con un método que no atiende", async () => {
         const { url } = await crearEscenario();
 
         const respuesta = await fetch(`${url}/libros/1`, { method: "PUT" });

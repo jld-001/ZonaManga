@@ -24,6 +24,7 @@ import type {
 } from "../tipos/resultadoPrestamo.js";
 import type { ResultadoListaEspera } from "../tipos/resultadoListaEspera.js";
 import type { ResultadoAnulacionPrestamo } from "../tipos/resultadoAnulacion.js";
+import type { ResultadoRetiradaLibro } from "../tipos/resultadoRetirada.js";
 import { Catalogo } from "../entidades/catalogo.js";
 import { RegistroPrestamos } from "../entidades/registroPrestamos.js";
 import { ListaEspera } from "../entidades/listaEspera.js";
@@ -98,8 +99,30 @@ export class Biblioteca {
         return this.catalogo.existeLibro(id);
     }
 
-    public async retirarLibro(id: number): Promise<boolean> {
-        return this.catalogo.eliminarLibro(id);
+    public async retirarLibro(id: number): Promise<ResultadoRetiradaLibro> {
+        if (!esEnteroPositivo(id)) {
+            return crearFallo("ID_INVALIDO");
+        }
+
+        const libro = await this.catalogo.buscarLibroPorId(id);
+
+        if (libro === undefined) {
+            return crearFallo("LIBRO_NO_ENCONTRADO");
+        }
+
+        if (!libro.estaDisponible()) {
+            return crearFallo("LIBRO_NO_DISPONIBLE");
+        }
+
+        if (this.listaEspera.buscarApartado(id) !== undefined) {
+            return crearFallo("LIBRO_APARTADO");
+        }
+
+        if (!(await this.catalogo.eliminarLibro(id))) {
+            return crearFallo("ERROR_RETIRADA");
+        }
+
+        return crearExito(undefined);
     }
 
     public async obtenerLibros(): Promise<Libro[]> {

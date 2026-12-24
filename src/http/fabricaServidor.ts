@@ -1,0 +1,182 @@
+import type { IncomingMessage, Server, ServerResponse } from "node:http";
+import type { Libro } from "../entidades/libro.js";
+import type { Biblioteca } from "../servicios/biblioteca.js";
+import type { ErrorImportacionLibro } from "../servicios/servicioImportacion.js";
+import type { ErrorRetiradaLibro } from "../tipos/resultadoRetirada.js";
+import { createServer } from "node:http";
+import { text } from "node:stream/consumers";
+import { ServicioImportacion } from "../servicios/servicioImportacion.js";
+import { esEnteroPositivo } from "../utilidades/typeGuards.js";
+
+interface LibroRespuesta {
+    readonly id: number;
+    readonly titulo: string;
+    readonly autor: string;
+    readonly disponible: boolean;
+}
+
+type ErrorHttp = "RUTA_NO_ENCONTRADA" | "ID_INVALIDO" | "LIBRO_NO_ENCONTRADO" | "ERROR_INTERNO" | ErrorImportacionLibro | ErrorRetiradaLibro;
+
+interface DefinicionError {
+    readonly estado: number;
+    readonly mensaje: string;
+}
+
+const ERRORES_HTTP: Readonly<Record<ErrorHttp, DefinicionError>> = {
+    RUTA_NO_ENCONTRADA: { estado: 404, mensaje: "No existe ningún recurso en esa ruta." },
+    ID_INVALIDO: { estado: 400, mensaje: "El id debe ser un entero positivo." },
+    LIBRO_NO_ENCONTRADO: { estado: 404, mensaje: "No existe ningún libro con ese id." },
+    JSON_INVALIDO: { estado: 400, mensaje: "El cuerpo de la petición no es un JSON válido." },
+    ESTRUCTURA_INVALIDA: { estado: 400, mensaje: "El cuerpo debe ser un objeto con id, titulo y autor." },
+    TITULO_INVALIDO: { estado: 400, mensaje: "El título es obligatorio." },
+    AUTOR_INVALIDO: { estado: 400, mensaje: "El autor es obligatorio." },
+    LIBRO_DUPLICADO: { estado: 409, mensaje: "Ya existe un libro con ese id." },
+    ERROR_REGISTRO: { estado: 409, mensaje: "No se pudo registrar el libro: el id acaba de ocuparse." },
+    LIBRO_NO_DISPONIBLE: { estado: 409, mensaje: "El libro está prestado." },
+    LIBRO_APARTADO: { estado: 409, mensaje: "El libro está apartado para un usuario de la lista de espera." },
+    ERROR_RETIRADA: { estado: 409, mensaje: "No se pudo retirar el libro: cambió mientras se atendía la petición." },
+    ERROR_INTERNO: { estado: 500, mensaje: "Error interno del servidor." }
+};
+
+interface ErrorRespuesta {
+    readonly error: ErrorHttp;
+    readonly mensaje: string;
+}
+
+export function crearServidor(biblioteca: Biblioteca): Server {
+    return createServer((peticion, respuesta) => {
+        void atenderPeticion(biblioteca, peticion, respuesta);
+    });
+}
+
+async function atenderPeticion(
+    biblioteca: Biblioteca,
+    peticion: IncomingMessage,
+    respuesta: ServerResponse
+): Promise<void> {
+    try {
+        const ruta = new URL(peticion.url ?? "/", "http://localhost").pathname;
+        const partes = ruta.split("/");
+        const textoId = partes[2];
+
+        if (peticion.method === "GET" && ruta === "/libros") {
+            await atenderListaLibros(biblioteca, respuesta);
+            return;
+        }
+
+        if (peticion.method === "POST" && ruta === "/libros") {
+            await atenderAltaLibro(biblioteca, peticion, respuesta);
+            return;
+        }
+
+        if (partes.length === 3 && partes[1] === "libros" && textoId !== undefined) {
+            if (peticion.method === "GET") {
+                await atenderLibro(biblioteca, textoId, respuesta);
+                return;
+            }
+
+            if (peticion.method === "DELETE") {
+                await atenderRetiradaLibro(biblioteca, textoId, respuesta);
+                return;
+            }
+        }
+
+        enviarError(respuesta, "RUTA_NO_ENCONTRADA");
+    } catch {
+        enviarError(respuesta, "ERROR_INTERNO");
+    }
+}
+
+async function atenderListaLibros(biblioteca: Biblioteca, respuesta: ServerResponse): Promise<void> {
+    const libros = await biblioteca.obtenerLibros();
+    enviarJson(respuesta, 200, libros.map(convertirLibroARespuesta));
+}
+
+async function atenderAltaLibro(
+    biblioteca: Biblioteca,
+    peticion: IncomingMessage,
+    respuesta: ServerResponse
+): Promise<void> {
+    const contenido = await text(peticion);
+    const resultado = await ServicioImportacion.importarLibroDesdeJson(biblioteca, contenido);
+
+    if (!resultado.exito) {
+        enviarError(respuesta, resultado.error);
+        return;
+    }
+
+    const libro = resultado.datos;
+    enviarJson(respuesta, 201, convertirLibroARespuesta(libro), { Location: `/libros/${libro.id}` });
+}
+
+async function atenderLibro(biblioteca: Biblioteca, textoId: string, respuesta: ServerResponse): Promise<void> {
+    const id = convertirTextoAId(textoId);
+
+    if (id === undefined) {
+        enviarError(respuesta, "ID_INVALIDO");
+        return;
+    }
+
+    const libro = await biblioteca.buscarLibroPorId(id);
+
+    if (libro === undefined) {
+        enviarError(respuesta, "LIBRO_NO_ENCONTRADO");
+        return;
+    }
+
+    enviarJson(respuesta, 200, convertirLibroARespuesta(libro));
+}
+
+async function atenderRetiradaLibro(biblioteca: Biblioteca, textoId: string, respuesta: ServerResponse): Promise<void> {
+    const id = convertirTextoAId(textoId);
+
+    if (id === undefined) {
+        enviarError(respuesta, "ID_INVALIDO");
+        return;
+    }
+
+    const resultado = await biblioteca.retirarLibro(id);
+
+    if (!resultado.exito) {
+        enviarError(respuesta, resultado.error);
+        return;
+    }
+
+    respuesta.writeHead(204);
+    respuesta.end();
+}
+
+function convertirTextoAId(texto: string): number | undefined {
+    if (!/^[0-9]+$/.test(texto)) {
+        return undefined;
+    }
+
+    const id = Number(texto);
+
+    return esEnteroPositivo(id) ? id : undefined;
+}
+
+function convertirLibroARespuesta(libro: Libro): LibroRespuesta {
+    return {
+        id: libro.id,
+        titulo: libro.titulo,
+        autor: libro.autor,
+        disponible: libro.estaDisponible()
+    };
+}
+
+function enviarError(respuesta: ServerResponse, error: ErrorHttp): void {
+    const { estado, mensaje } = ERRORES_HTTP[error];
+    const cuerpo: ErrorRespuesta = { error, mensaje };
+    enviarJson(respuesta, estado, cuerpo);
+}
+
+function enviarJson(
+    respuesta: ServerResponse,
+    estado: number,
+    cuerpo: unknown,
+    cabeceras: Readonly<Record<string, string>> = {}
+): void {
+    respuesta.writeHead(estado, { "Content-Type": "application/json; charset=utf-8", ...cabeceras });
+    respuesta.end(JSON.stringify(cuerpo));
+}

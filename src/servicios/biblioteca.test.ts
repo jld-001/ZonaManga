@@ -4,6 +4,7 @@ import { Libro } from "../entidades/libro.js";
 import { Usuario } from "../entidades/usuario.js";
 import type { OyenteApartado } from "../interfaces/oyenteApartado.js";
 import type { RepositorioBibliotecarios } from "../interfaces/repositorioBibliotecarios.js";
+import type { RepositorioLibros } from "../interfaces/repositorioLibros.js";
 import type { RepositorioUsuarios } from "../interfaces/repositorioUsuarios.js";
 import { PoliticaMiembro } from "../politicas/politicaMiembro.js";
 import { PoliticaRegular } from "../politicas/politicaRegular.js";
@@ -200,6 +201,69 @@ describe("Biblioteca: errores técnicos al prestar", () => {
     });
 });
 
+const noSeUsa = async (): Promise<never> => {
+    throw new Error("Esta prueba no usa este método");
+};
+
+const librosSinConexion: RepositorioLibros = {
+    existeLibro: fallarConexion,
+    registrarLibro: fallarConexion,
+    buscarLibroPorId: fallarConexion,
+    obtenerLibros: fallarConexion,
+    eliminarLibro: fallarConexion,
+    consultarCantidadLibros: fallarConexion
+};
+
+const librosQueCambianAlBorrar: RepositorioLibros = {
+    existeLibro: noSeUsa,
+    registrarLibro: noSeUsa,
+    buscarLibroPorId: async () => new Libro(1, "1984", "George Orwell"),
+    obtenerLibros: noSeUsa,
+    eliminarLibro: async () => false,
+    consultarCantidadLibros: noSeUsa
+};
+
+describe("Biblioteca: retirar libros", () => {
+    it("retira un libro disponible", async () => {
+        const { biblioteca } = await crearEscenario();
+
+        expect(await motivoDelFallo(biblioteca.retirarLibro(2))).toBe("EXITO");
+        expect(await biblioteca.existeLibro(2)).toBe(false);
+    });
+
+    it("rechaza un id inválido", async () => {
+        const { biblioteca } = await crearEscenario();
+
+        expect(await motivoDelFallo(biblioteca.retirarLibro(0))).toBe("ID_INVALIDO");
+    });
+
+    it("no encuentra un libro que no existe", async () => {
+        const { biblioteca } = await crearEscenario();
+
+        expect(await motivoDelFallo(biblioteca.retirarLibro(99))).toBe("LIBRO_NO_ENCONTRADO");
+    });
+
+    it("no retira un libro prestado y lo conserva", async () => {
+        const { biblioteca } = await crearEscenario();
+        assert((await biblioteca.realizarPrestamoDetallado(1, 1, 1, 1, FECHA)).exito);
+
+        expect(await motivoDelFallo(biblioteca.retirarLibro(1))).toBe("LIBRO_NO_DISPONIBLE");
+        expect(await biblioteca.existeLibro(1)).toBe(true);
+    });
+
+    it("da ERROR_RETIRADA si el libro cambia entre la búsqueda y el borrado", async () => {
+        const biblioteca = new Biblioteca(6, "Cambia", librosQueCambianAlBorrar, new RepositorioUsuariosMemoria(), new RepositorioBibliotecariosMemoria());
+
+        expect(await motivoDelFallo(biblioteca.retirarLibro(1))).toBe("ERROR_RETIRADA");
+    });
+
+    it("deja subir intacto el error del repositorio de libros", async () => {
+        const biblioteca = new Biblioteca(7, "Sin Libros", librosSinConexion, new RepositorioUsuariosMemoria(), new RepositorioBibliotecariosMemoria());
+
+        await expect(biblioteca.retirarLibro(1)).rejects.toThrow("Sin conexión con la base de datos");
+    });
+});
+
 const DEVOLUCION = new Date("2026-11-05T10:00:00Z");
 
 async function crearEscenarioConEspera() {
@@ -312,6 +376,25 @@ describe("Biblioteca: libro apartado", () => {
         biblioteca.finalizarPrestamo(1, "Bueno", "", DEVOLUCION);
 
         expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(2, 1, 3, 1, DEVOLUCION))).toBe("LIBRO_APARTADO");
+    });
+
+    it("no se puede retirar un libro apartado, y el titular aún puede llevárselo", async () => {
+        const { biblioteca } = await crearEscenarioConEspera();
+        await biblioteca.apuntarEnListaEspera(1, 2);
+        biblioteca.finalizarPrestamo(1, "Bueno", "", DEVOLUCION);
+
+        expect(await motivoDelFallo(biblioteca.retirarLibro(1))).toBe("LIBRO_APARTADO");
+        expect(await biblioteca.existeLibro(1)).toBe(true);
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(2, 1, 2, 1, DEVOLUCION))).toBe("EXITO");
+    });
+
+    it("cuando el apartado vence sin nadie más esperando, el libro ya se puede retirar", async () => {
+        const { biblioteca } = await crearEscenarioConEspera();
+        await biblioteca.apuntarEnListaEspera(1, 2);
+        biblioteca.finalizarPrestamo(1, "Bueno", "", DEVOLUCION);
+        biblioteca.revisarApartadosVencidos(new Date("2026-11-08T10:00:00Z"));
+
+        expect(await motivoDelFallo(biblioteca.retirarLibro(1))).toBe("EXITO");
     });
 
     it("con el libro apartado para otro, sí se puede apuntar; el titular no", async () => {

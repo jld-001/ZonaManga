@@ -1317,16 +1317,20 @@ class PersonaPrueba extends Persona {
 
         // Prueba 6: Retirar libros.
 
+        const retiradaPrestado = await biblioteca.retirarLibro(1);
+
         console.assert(
-            await biblioteca.retirarLibro(1) === false
+            !retiradaPrestado.exito && retiradaPrestado.error === "LIBRO_NO_DISPONIBLE"
         );
 
         console.assert(
-            await biblioteca.retirarLibro(2) === true
+            (await biblioteca.retirarLibro(2)).exito
         );
 
+        const retiradaInexistente = await biblioteca.retirarLibro(99);
+
         console.assert(
-            await biblioteca.retirarLibro(99) === false
+            !retiradaInexistente.exito && retiradaInexistente.error === "LIBRO_NO_ENCONTRADO"
         );
 
         console.assert(
@@ -1689,8 +1693,10 @@ class PersonaPrueba extends Persona {
             (await biblioteca.obtenerHistorialUsuario(99)).length === 0
         );
 
+        const retiradaConPrestamo = await biblioteca.retirarLibro(1);
+
         console.assert(
-            await biblioteca.retirarLibro(1) === false
+            !retiradaConPrestamo.exito && retiradaConPrestamo.error === "LIBRO_NO_DISPONIBLE"
         );
 
 
@@ -8931,10 +8937,11 @@ class PersonaPrueba extends Persona {
         console.assert(await biblioteca.consultarCantidadLibros() === 2);
 
         console.assert(libro.prestar());
-        console.assert(!await biblioteca.retirarLibro(1));
+        const retiradaLibroPrestado = await biblioteca.retirarLibro(1);
+        console.assert(!retiradaLibroPrestado.exito && retiradaLibroPrestado.error === "LIBRO_NO_DISPONIBLE");
         console.assert(await repositorio.existeLibro(1));
 
-        console.assert(await biblioteca.retirarLibro(2));
+        console.assert((await biblioteca.retirarLibro(2)).exito);
         console.assert(!await repositorio.existeLibro(2));
 
         const primera = crearBibliotecaEnMemoria(68, "Biblioteca Uno");

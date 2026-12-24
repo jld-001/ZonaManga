@@ -1,7 +1,10 @@
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import type { Libro } from "../entidades/libro.js";
 import type { Biblioteca } from "../servicios/biblioteca.js";
+import type { ErrorImportacionLibro } from "../servicios/servicioImportacion.js";
 import { createServer } from "node:http";
+import { text } from "node:stream/consumers";
+import { ServicioImportacion } from "../servicios/servicioImportacion.js";
 import { esEnteroPositivo } from "../utilidades/typeGuards.js";
 
 interface LibroRespuesta {
@@ -11,7 +14,7 @@ interface LibroRespuesta {
     readonly disponible: boolean;
 }
 
-type ErrorHttp = "RUTA_NO_ENCONTRADA" | "ID_INVALIDO" | "LIBRO_NO_ENCONTRADO" | "ERROR_INTERNO";
+type ErrorHttp = "RUTA_NO_ENCONTRADA" | "ID_INVALIDO" | "LIBRO_NO_ENCONTRADO" | "ERROR_INTERNO" | ErrorImportacionLibro;
 
 interface DefinicionError {
     readonly estado: number;
@@ -22,6 +25,12 @@ const ERRORES_HTTP: Readonly<Record<ErrorHttp, DefinicionError>> = {
     RUTA_NO_ENCONTRADA: { estado: 404, mensaje: "No existe ningún recurso en esa ruta." },
     ID_INVALIDO: { estado: 400, mensaje: "El id debe ser un entero positivo." },
     LIBRO_NO_ENCONTRADO: { estado: 404, mensaje: "No existe ningún libro con ese id." },
+    JSON_INVALIDO: { estado: 400, mensaje: "El cuerpo de la petición no es un JSON válido." },
+    ESTRUCTURA_INVALIDA: { estado: 400, mensaje: "El cuerpo debe ser un objeto con id, titulo y autor." },
+    TITULO_INVALIDO: { estado: 400, mensaje: "El título es obligatorio." },
+    AUTOR_INVALIDO: { estado: 400, mensaje: "El autor es obligatorio." },
+    LIBRO_DUPLICADO: { estado: 409, mensaje: "Ya existe un libro con ese id." },
+    ERROR_REGISTRO: { estado: 409, mensaje: "No se pudo registrar el libro: el id acaba de ocuparse." },
     ERROR_INTERNO: { estado: 500, mensaje: "Error interno del servidor." }
 };
 
@@ -51,6 +60,11 @@ async function atenderPeticion(
             return;
         }
 
+        if (peticion.method === "POST" && ruta === "/libros") {
+            await atenderAltaLibro(biblioteca, peticion, respuesta);
+            return;
+        }
+
         if (peticion.method === "GET" && partes.length === 3 && partes[1] === "libros" && textoId !== undefined) {
             await atenderLibro(biblioteca, textoId, respuesta);
             return;
@@ -65,6 +79,23 @@ async function atenderPeticion(
 async function atenderListaLibros(biblioteca: Biblioteca, respuesta: ServerResponse): Promise<void> {
     const libros = await biblioteca.obtenerLibros();
     enviarJson(respuesta, 200, libros.map(convertirLibroARespuesta));
+}
+
+async function atenderAltaLibro(
+    biblioteca: Biblioteca,
+    peticion: IncomingMessage,
+    respuesta: ServerResponse
+): Promise<void> {
+    const contenido = await text(peticion);
+    const resultado = await ServicioImportacion.importarLibroDesdeJson(biblioteca, contenido);
+
+    if (!resultado.exito) {
+        enviarError(respuesta, resultado.error);
+        return;
+    }
+
+    const libro = resultado.datos;
+    enviarJson(respuesta, 201, convertirLibroARespuesta(libro), { Location: `/libros/${libro.id}` });
 }
 
 async function atenderLibro(biblioteca: Biblioteca, textoId: string, respuesta: ServerResponse): Promise<void> {
@@ -110,7 +141,12 @@ function enviarError(respuesta: ServerResponse, error: ErrorHttp): void {
     enviarJson(respuesta, estado, cuerpo);
 }
 
-function enviarJson(respuesta: ServerResponse, estado: number, cuerpo: unknown): void {
-    respuesta.writeHead(estado, { "Content-Type": "application/json; charset=utf-8" });
+function enviarJson(
+    respuesta: ServerResponse,
+    estado: number,
+    cuerpo: unknown,
+    cabeceras: Readonly<Record<string, string>> = {}
+): void {
+    respuesta.writeHead(estado, { "Content-Type": "application/json; charset=utf-8", ...cabeceras });
     respuesta.end(JSON.stringify(cuerpo));
 }

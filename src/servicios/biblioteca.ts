@@ -24,6 +24,7 @@ import type {
 } from "../tipos/resultadoPrestamo.js";
 import type { ResultadoListaEspera } from "../tipos/resultadoListaEspera.js";
 import type { ResultadoAnulacionPrestamo } from "../tipos/resultadoAnulacion.js";
+import type { ResultadoDevolucionPrestamo } from "../tipos/resultadoDevolucion.js";
 import type { ResultadoRetiradaLibro } from "../tipos/resultadoRetirada.js";
 import { Catalogo } from "../entidades/catalogo.js";
 import { RegistroPrestamos } from "../entidades/registroPrestamos.js";
@@ -32,7 +33,7 @@ import { ListaEspera } from "../entidades/listaEspera.js";
 import {
     anularPrestamo,
     crearPrestamo,
-    finalizarPrestamo
+    finalizarPrestamoDetallado
 } from "./funcionesPrestamos.js";
 
 import {
@@ -360,21 +361,35 @@ export class Biblioteca {
         observaciones: string = "",
         fechaDevolucion: Date = new Date()
     ): boolean {
+        return this.finalizarPrestamoDetallado(
+            idPrestamo,
+            estadoLibro,
+            observaciones,
+            fechaDevolucion
+        ).exito;
+    }
+
+    public finalizarPrestamoDetallado(
+        idPrestamo: number,
+        estadoLibro: EstadoLibro,
+        observaciones: string = "",
+        fechaDevolucion: Date = new Date()
+    ): ResultadoDevolucionPrestamo {
         const prestamo = this.buscarPrestamoPorId(idPrestamo);
 
         if (prestamo === undefined) {
-            return false;
+            return crearFallo("PRESTAMO_NO_ENCONTRADO");
         }
 
-        if (
-            !finalizarPrestamo(
-                prestamo,
-                estadoLibro,
-                observaciones,
-                fechaDevolucion
-            )
-        ) {
-            return false;
+        const resultado = finalizarPrestamoDetallado(
+            prestamo,
+            estadoLibro,
+            observaciones,
+            fechaDevolucion
+        );
+
+        if (!resultado.exito) {
+            return resultado;
         }
 
         this.listaEspera.apartarParaElSiguiente(
@@ -382,7 +397,7 @@ export class Biblioteca {
             fechaDevolucion
         );
 
-        return true;
+        return resultado;
     }
 
     public anularPrestamo(

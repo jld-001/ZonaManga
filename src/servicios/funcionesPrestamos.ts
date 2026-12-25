@@ -5,11 +5,13 @@ import type { Bibliotecario } from "../entidades/bibliotecario.js";
 import type { EstadoLibro } from "../entidades/detalleDevolucion.js";
 import type { RegistroPrestamos } from "../entidades/registroPrestamos.js";
 import type { ResultadoAnulacionPrestamo } from "../tipos/resultadoAnulacion.js";
+import type { ResultadoDevolucionPrestamo } from "../tipos/resultadoDevolucion.js";
 import { Prestamo } from "../entidades/prestamo.js";
 import { Multa } from "../entidades/multa.js";
+import { validarDetalleDevolucion } from "../entidades/detalleDevolucion.js";
 
 import { crearExito, crearFallo } from "../tipos/resultado.js";
-import { esEnteroPositivo, esTextoNoVacio } from "../utilidades/typeGuards.js";
+import { esEnteroPositivo, esFechaValida, esTextoNoVacio } from "../utilidades/typeGuards.js";
 
 export function prestarLibro(
     libro: Libro,
@@ -89,15 +91,45 @@ export function finalizarPrestamo(
     observaciones: string = "",
     fechaDevolucion: Date = new Date()
 ): boolean {
+    return finalizarPrestamoDetallado(
+        prestamo,
+        estadoLibro,
+        observaciones,
+        fechaDevolucion
+    ).exito;
+}
+
+export function finalizarPrestamoDetallado(
+    prestamo: Prestamo,
+    estadoLibro: EstadoLibro,
+    observaciones: string = "",
+    fechaDevolucion: Date = new Date()
+): ResultadoDevolucionPrestamo {
     const libro = prestamo.libro;
     const usuario = prestamo.usuario;
 
+    if (!prestamo.estaActivo()) {
+        return crearFallo("PRESTAMO_NO_ACTIVO");
+    }
+
+    const validacion = validarDetalleDevolucion(estadoLibro, observaciones);
+
+    if (!validacion.exito) {
+        return validacion;
+    }
+
     if (
-        !prestamo.estaActivo() ||
+        !esFechaValida(fechaDevolucion) ||
+        fechaDevolucion.getTime() < prestamo.getFechaPrestamo().getTime()
+    ) {
+        return crearFallo("FECHA_INVALIDA");
+    }
+
+    if (
         libro.estaDisponible() ||
         usuario.consultarPrestamosActivos() <= 0
     ) {
-        return false;
+        return crearFallo("ERROR_DEVOLUCION");
     }
 
     let multa: Multa | null = null;
@@ -108,13 +140,13 @@ export function finalizarPrestamo(
 
         if (montoMulta > 0) {
             if (usuario.buscarMultaPorId(prestamo.id) !== undefined) {
-                return false;
+                return crearFallo("ERROR_DEVOLUCION");
             }
 
             multa = new Multa(prestamo.id, montoMulta);
         }
     } catch {
-        return false;
+        return crearFallo("ERROR_DEVOLUCION");
     }
 
     if (
@@ -124,7 +156,7 @@ export function finalizarPrestamo(
             observaciones
         )
     ) {
-        return false;
+        return crearFallo("ERROR_DEVOLUCION");
     }
 
     libro.devolver();
@@ -134,7 +166,7 @@ export function finalizarPrestamo(
         usuario.registrarMulta(multa);
     }
 
-    return true;
+    return crearExito(undefined);
 }
 
 export function anularPrestamo(

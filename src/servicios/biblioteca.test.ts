@@ -369,6 +369,30 @@ describe("Biblioteca: devolver con lista de espera", () => {
     });
 });
 
+describe("Biblioteca: motivo de una devolución fallida", () => {
+    it("responde PRESTAMO_NO_ENCONTRADO si el préstamo no existe", async () => {
+        const { biblioteca } = await crearEscenarioConEspera();
+
+        expect(biblioteca.finalizarPrestamoDetallado(99, "Bueno", "", DEVOLUCION)).toEqual({ exito: false, error: "PRESTAMO_NO_ENCONTRADO" });
+    });
+
+    it("pasa el motivo del préstamo y no aparta el libro", async () => {
+        const { biblioteca, avisos } = await crearEscenarioConEspera();
+        await biblioteca.apuntarEnListaEspera(1, 2);
+
+        expect(biblioteca.finalizarPrestamoDetallado(1, "Dañado", "", DEVOLUCION)).toEqual({ exito: false, error: "OBSERVACIONES_OBLIGATORIAS" });
+        expect(avisos.length).toBe(0);
+    });
+
+    it("con éxito devuelve el resultado y aparta el libro para el siguiente", async () => {
+        const { biblioteca, avisos } = await crearEscenarioConEspera();
+        await biblioteca.apuntarEnListaEspera(1, 2);
+
+        expect(biblioteca.finalizarPrestamoDetallado(1, "Bueno", "", DEVOLUCION)).toEqual({ exito: true, datos: undefined });
+        expect(avisos.map(aviso => aviso.idUsuario)).toEqual([2]);
+    });
+});
+
 describe("Biblioteca: libro apartado", () => {
     it("otro usuario no puede llevarse un libro apartado", async () => {
         const { biblioteca } = await crearEscenarioConEspera();

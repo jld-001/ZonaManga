@@ -71,12 +71,12 @@ async function atenderPeticion(
 
         if (partes.length === 3 && partes[1] === "libros" && textoId !== undefined) {
             if (peticion.method === "GET") {
-                await atenderLibro(biblioteca, textoId, respuesta);
+                await atenderConId(textoId, respuesta, (id) => atenderLibro(biblioteca, id, respuesta));
                 return;
             }
 
             if (peticion.method === "DELETE") {
-                await atenderRetiradaLibro(biblioteca, textoId, respuesta);
+                await atenderConId(textoId, respuesta, (id) => atenderRetiradaLibro(biblioteca, id, respuesta));
                 return;
             }
         }
@@ -109,14 +109,7 @@ async function atenderAltaLibro(
     enviarJson(respuesta, 201, convertirLibroARespuesta(libro), { Location: `/libros/${libro.id}` });
 }
 
-async function atenderLibro(biblioteca: Biblioteca, textoId: string, respuesta: ServerResponse): Promise<void> {
-    const id = convertirTextoAId(textoId);
-
-    if (id === undefined) {
-        enviarError(respuesta, "ID_INVALIDO");
-        return;
-    }
-
+async function atenderLibro(biblioteca: Biblioteca, id: number, respuesta: ServerResponse): Promise<void> {
     const libro = await biblioteca.buscarLibroPorId(id);
 
     if (libro === undefined) {
@@ -127,14 +120,7 @@ async function atenderLibro(biblioteca: Biblioteca, textoId: string, respuesta: 
     enviarJson(respuesta, 200, convertirLibroARespuesta(libro));
 }
 
-async function atenderRetiradaLibro(biblioteca: Biblioteca, textoId: string, respuesta: ServerResponse): Promise<void> {
-    const id = convertirTextoAId(textoId);
-
-    if (id === undefined) {
-        enviarError(respuesta, "ID_INVALIDO");
-        return;
-    }
-
+async function atenderRetiradaLibro(biblioteca: Biblioteca, id: number, respuesta: ServerResponse): Promise<void> {
     const resultado = await biblioteca.retirarLibro(id);
 
     if (!resultado.exito) {
@@ -144,6 +130,21 @@ async function atenderRetiradaLibro(biblioteca: Biblioteca, textoId: string, res
 
     respuesta.writeHead(204);
     respuesta.end();
+}
+
+async function atenderConId(
+    textoId: string,
+    respuesta: ServerResponse,
+    atender: (id: number) => Promise<void>
+): Promise<void> {
+    const id = convertirTextoAId(textoId);
+
+    if (id === undefined) {
+        enviarError(respuesta, "ID_INVALIDO");
+        return;
+    }
+
+    await atender(id);
 }
 
 function convertirTextoAId(texto: string): number | undefined {

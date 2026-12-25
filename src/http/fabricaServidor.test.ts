@@ -99,6 +99,24 @@ async function crearEscenarioConApartado() {
     return { biblioteca, url: await arrancar(biblioteca) };
 }
 
+async function crearEscenarioConPrestamos() {
+    const biblioteca = crearBibliotecaEnMemoria(8, "Con préstamos");
+    assert(await biblioteca.registrarLibro(new Libro(1, "One Piece, vol. 1", "Eiichiro Oda")));
+    assert(await biblioteca.registrarLibro(new Libro(2, "Re:Zero, vol. 1", "Tappei Nagatsuki")));
+    assert(await biblioteca.registrarLibro(new Libro(3, "Spy x Family, vol. 1", "Tatsuya Endo")));
+    assert(await biblioteca.registrarUsuario(new Usuario(1, "Ana", new PoliticaRegular(), new PoliticaMiembro())));
+    assert(await biblioteca.registrarUsuario(new Usuario(2, "Carlos", new PoliticaRegular(), new PoliticaMiembro())));
+    assert(await biblioteca.registrarBibliotecario(new Bibliotecario(1, "Roberto")));
+
+    assert((await biblioteca.realizarPrestamoDetallado(1, 1, 1, 1, new Date("2026-11-01T10:00:00Z"))).exito);
+    assert((await biblioteca.realizarPrestamoDetallado(2, 2, 2, 1, new Date("2026-11-01T10:00:00Z"))).exito);
+    assert(biblioteca.finalizarPrestamo(2, "Deteriorado", "Esquina doblada", new Date("2026-11-05T10:00:00Z")));
+    assert((await biblioteca.realizarPrestamoDetallado(3, 3, 1, 1, new Date("2026-11-02T10:00:00Z"))).exito);
+    assert(biblioteca.anularPrestamo(3, "Se registró por error", new Date("2026-11-02T11:00:00Z")).exito);
+
+    return { biblioteca, url: await arrancar(biblioteca) };
+}
+
 async function enviarAlta(url: string, cuerpo: string): Promise<Response> {
     return fetch(`${url}/libros`, {
         method: "POST",
@@ -426,6 +444,109 @@ describe("Servidor HTTP: DELETE /libros/:id", () => {
         const { url } = await crearEscenario();
 
         const respuesta = await fetch(`${url}/libros`, { method: "DELETE" });
+
+        expect(respuesta.status).toBe(404);
+        expect(await respuesta.json()).toEqual({
+            error: "RUTA_NO_ENCONTRADA",
+            mensaje: "No existe ningún recurso en esa ruta."
+        });
+    });
+});
+
+describe("Servidor HTTP: GET /prestamos/:id", () => {
+    it("responde 200 con un préstamo activo, sus fechas en ISO y sin detalles", async () => {
+        const { url } = await crearEscenarioConPrestamos();
+
+        const respuesta = await fetch(`${url}/prestamos/1`);
+
+        expect(respuesta.status).toBe(200);
+        expect(respuesta.headers.get("content-type")).toBe("application/json; charset=utf-8");
+        expect(await respuesta.json()).toEqual({
+            id: 1,
+            idLibro: 1,
+            idUsuario: 1,
+            idBibliotecario: 1,
+            estado: "Activo",
+            fechaPrestamo: "2026-11-01T10:00:00.000Z",
+            fechaLimiteDevolucion: "2026-11-08T10:00:00.000Z",
+            devolucion: null,
+            anulacion: null
+        });
+    });
+
+    it("responde 200 con un préstamo finalizado y los datos de su devolución", async () => {
+        const { url } = await crearEscenarioConPrestamos();
+
+        const respuesta = await fetch(`${url}/prestamos/2`);
+
+        expect(respuesta.status).toBe(200);
+        expect(await respuesta.json()).toEqual({
+            id: 2,
+            idLibro: 2,
+            idUsuario: 2,
+            idBibliotecario: 1,
+            estado: "Finalizado",
+            fechaPrestamo: "2026-11-01T10:00:00.000Z",
+            fechaLimiteDevolucion: "2026-11-08T10:00:00.000Z",
+            devolucion: {
+                fecha: "2026-11-05T10:00:00.000Z",
+                estadoLibro: "Deteriorado",
+                observaciones: "Esquina doblada"
+            },
+            anulacion: null
+        });
+    });
+
+    it("responde 200 con un préstamo anulado y los datos de su anulación", async () => {
+        const { url } = await crearEscenarioConPrestamos();
+
+        const respuesta = await fetch(`${url}/prestamos/3`);
+
+        expect(respuesta.status).toBe(200);
+        expect(await respuesta.json()).toEqual({
+            id: 3,
+            idLibro: 3,
+            idUsuario: 1,
+            idBibliotecario: 1,
+            estado: "Anulado",
+            fechaPrestamo: "2026-11-02T10:00:00.000Z",
+            fechaLimiteDevolucion: "2026-11-09T10:00:00.000Z",
+            devolucion: null,
+            anulacion: {
+                fecha: "2026-11-02T11:00:00.000Z",
+                motivo: "Se registró por error"
+            }
+        });
+    });
+
+    it("responde 404 con PRESTAMO_NO_ENCONTRADO si el préstamo no existe", async () => {
+        const { url } = await crearEscenarioConPrestamos();
+
+        const respuesta = await fetch(`${url}/prestamos/99`);
+
+        expect(respuesta.status).toBe(404);
+        expect(await respuesta.json()).toEqual({
+            error: "PRESTAMO_NO_ENCONTRADO",
+            mensaje: "No existe ningún préstamo con ese id."
+        });
+    });
+
+    it("responde 400 con ID_INVALIDO si el id no es válido", async () => {
+        const { url } = await crearEscenarioConPrestamos();
+
+        const respuesta = await fetch(`${url}/prestamos/abc`);
+
+        expect(respuesta.status).toBe(400);
+        expect(await respuesta.json()).toEqual({
+            error: "ID_INVALIDO",
+            mensaje: "El id debe ser un entero positivo."
+        });
+    });
+
+    it("responde 404 a /prestamos/1 con un método que no atiende", async () => {
+        const { url } = await crearEscenarioConPrestamos();
+
+        const respuesta = await fetch(`${url}/prestamos/1`, { method: "DELETE" });
 
         expect(respuesta.status).toBe(404);
         expect(await respuesta.json()).toEqual({

@@ -1,7 +1,10 @@
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import type { Libro } from "../entidades/libro.js";
+import type { Prestamo } from "../entidades/prestamo.js";
 import type { Biblioteca } from "../servicios/biblioteca.js";
 import type { ErrorImportacionLibro } from "../servicios/servicioImportacion.js";
+import type { EstadoLibro } from "../tipos/estadoLibro.js";
+import type { EstadoPrestamo } from "../tipos/estadoPrestamo.js";
 import type { ErrorRetiradaLibro } from "../tipos/resultadoRetirada.js";
 import { createServer } from "node:http";
 import { text } from "node:stream/consumers";
@@ -15,7 +18,30 @@ interface LibroRespuesta {
     readonly disponible: boolean;
 }
 
-type ErrorHttp = "RUTA_NO_ENCONTRADA" | "ID_INVALIDO" | "LIBRO_NO_ENCONTRADO" | "ERROR_INTERNO" | ErrorImportacionLibro | ErrorRetiradaLibro;
+interface DevolucionRespuesta {
+    readonly fecha: string;
+    readonly estadoLibro: EstadoLibro;
+    readonly observaciones: string;
+}
+
+interface AnulacionRespuesta {
+    readonly fecha: string;
+    readonly motivo: string;
+}
+
+interface PrestamoRespuesta {
+    readonly id: number;
+    readonly idLibro: number;
+    readonly idUsuario: number;
+    readonly idBibliotecario: number;
+    readonly estado: EstadoPrestamo;
+    readonly fechaPrestamo: string;
+    readonly fechaLimiteDevolucion: string;
+    readonly devolucion: DevolucionRespuesta | null;
+    readonly anulacion: AnulacionRespuesta | null;
+}
+
+type ErrorHttp = "RUTA_NO_ENCONTRADA" | "ID_INVALIDO" | "LIBRO_NO_ENCONTRADO" | "PRESTAMO_NO_ENCONTRADO" | "ERROR_INTERNO" | ErrorImportacionLibro | ErrorRetiradaLibro;
 
 interface DefinicionError {
     readonly estado: number;
@@ -26,6 +52,7 @@ const ERRORES_HTTP: Readonly<Record<ErrorHttp, DefinicionError>> = {
     RUTA_NO_ENCONTRADA: { estado: 404, mensaje: "No existe ningún recurso en esa ruta." },
     ID_INVALIDO: { estado: 400, mensaje: "El id debe ser un entero positivo." },
     LIBRO_NO_ENCONTRADO: { estado: 404, mensaje: "No existe ningún libro con ese id." },
+    PRESTAMO_NO_ENCONTRADO: { estado: 404, mensaje: "No existe ningún préstamo con ese id." },
     JSON_INVALIDO: { estado: 400, mensaje: "El cuerpo de la petición no es un JSON válido." },
     ESTRUCTURA_INVALIDA: { estado: 400, mensaje: "El cuerpo debe ser un objeto con id, titulo y autor." },
     TITULO_INVALIDO: { estado: 400, mensaje: "El título es obligatorio." },
@@ -81,6 +108,13 @@ async function atenderPeticion(
             }
         }
 
+        if (partes.length === 3 && partes[1] === "prestamos" && textoId !== undefined) {
+            if (peticion.method === "GET") {
+                await atenderConId(textoId, respuesta, (id) => atenderPrestamo(biblioteca, id, respuesta));
+                return;
+            }
+        }
+
         enviarError(respuesta, "RUTA_NO_ENCONTRADA");
     } catch {
         enviarError(respuesta, "ERROR_INTERNO");
@@ -132,6 +166,17 @@ async function atenderRetiradaLibro(biblioteca: Biblioteca, id: number, respuest
     respuesta.end();
 }
 
+async function atenderPrestamo(biblioteca: Biblioteca, id: number, respuesta: ServerResponse): Promise<void> {
+    const prestamo = biblioteca.buscarPrestamoPorId(id);
+
+    if (prestamo === undefined) {
+        enviarError(respuesta, "PRESTAMO_NO_ENCONTRADO");
+        return;
+    }
+
+    enviarJson(respuesta, 200, convertirPrestamoARespuesta(prestamo));
+}
+
 async function atenderConId(
     textoId: string,
     respuesta: ServerResponse,
@@ -163,6 +208,34 @@ function convertirLibroARespuesta(libro: Libro): LibroRespuesta {
         titulo: libro.titulo,
         autor: libro.autor,
         disponible: libro.estaDisponible()
+    };
+}
+
+function convertirPrestamoARespuesta(prestamo: Prestamo): PrestamoRespuesta {
+    const devolucion = prestamo.getDetalleDevolucion();
+    const anulacion = prestamo.getDetalleAnulacion();
+
+    return {
+        id: prestamo.id,
+        idLibro: prestamo.libro.id,
+        idUsuario: prestamo.usuario.id,
+        idBibliotecario: prestamo.bibliotecario.id,
+        estado: prestamo.obtenerEstado(),
+        fechaPrestamo: prestamo.getFechaPrestamo().toISOString(),
+        fechaLimiteDevolucion: prestamo.getFechaLimiteDevolucion().toISOString(),
+        devolucion: devolucion === null
+            ? null
+            : {
+                fecha: devolucion.getFechaDevolucion().toISOString(),
+                estadoLibro: devolucion.estadoLibro,
+                observaciones: devolucion.observaciones
+            },
+        anulacion: anulacion === null
+            ? null
+            : {
+                fecha: anulacion.getFechaAnulacion().toISOString(),
+                motivo: anulacion.motivo
+            }
     };
 }
 

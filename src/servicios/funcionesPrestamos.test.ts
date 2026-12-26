@@ -1,11 +1,13 @@
 import { assert, describe, expect, it } from "vitest";
 import { Bibliotecario } from "../entidades/bibliotecario.js";
+import type { EstadoLibro } from "../entidades/detalleDevolucion.js";
 import { Libro } from "../entidades/libro.js";
+import { Multa } from "../entidades/multa.js";
 import { RegistroPrestamos } from "../entidades/registroPrestamos.js";
 import { Usuario } from "../entidades/usuario.js";
 import { PoliticaMiembro } from "../politicas/politicaMiembro.js";
 import { PoliticaRegular } from "../politicas/politicaRegular.js";
-import { crearPrestamo, finalizarPrestamo, prestarLibro } from "./funcionesPrestamos.js";
+import { crearPrestamo, finalizarPrestamo, finalizarPrestamoDetallado, prestarLibro } from "./funcionesPrestamos.js";
 
 function crearUsuario(id: number, nombre: string): Usuario {
     return new Usuario(id, nombre, new PoliticaRegular(), new PoliticaMiembro());
@@ -210,5 +212,65 @@ describe("finalizarPrestamo", () => {
         expect(finalizarPrestamo(prestamo, "Bueno")).toBe(true);
         expect(libro.estaDisponible()).toBe(true);
         expect(usuario.consultarPrestamosActivos()).toBe(0);
+    });
+});
+
+describe("finalizarPrestamoDetallado", () => {
+    const UN_MES = 30 * 24 * 60 * 60 * 1000;
+
+    it("con éxito devuelve un resultado sin datos", () => {
+        const { prestamo } = prestarAAna();
+
+        expect(finalizarPrestamoDetallado(prestamo, "Bueno")).toEqual({ exito: true, datos: undefined });
+    });
+
+    it("responde PRESTAMO_NO_ACTIVO si ya se devolvió", () => {
+        const { prestamo } = prestarAAna();
+        assert(finalizarPrestamo(prestamo, "Bueno"));
+
+        expect(finalizarPrestamoDetallado(prestamo, "Bueno")).toEqual({ exito: false, error: "PRESTAMO_NO_ACTIVO" });
+    });
+
+    it("responde ESTADO_LIBRO_INVALIDO si el estado no existe", () => {
+        const { prestamo } = prestarAAna();
+        const estado = "Roto" as unknown as EstadoLibro;
+
+        expect(finalizarPrestamoDetallado(prestamo, estado, "Sin tapa")).toEqual({ exito: false, error: "ESTADO_LIBRO_INVALIDO" });
+    });
+
+    it("responde OBSERVACIONES_OBLIGATORIAS si un libro deteriorado llega sin observaciones", () => {
+        const { prestamo } = prestarAAna();
+
+        expect(finalizarPrestamoDetallado(prestamo, "Deteriorado", "   ")).toEqual({ exito: false, error: "OBSERVACIONES_OBLIGATORIAS" });
+    });
+
+    it.each([
+        ["inválida", new Date(Number.NaN)],
+        ["anterior al préstamo", new Date("2000-01-01T00:00:00Z")]
+    ])("responde FECHA_INVALIDA con una fecha %s, sin cambiar nada", (_nombre, fecha) => {
+        const { prestamo, libro, usuario } = prestarAAna();
+
+        expect(finalizarPrestamoDetallado(prestamo, "Bueno", "", fecha)).toEqual({ exito: false, error: "FECHA_INVALIDA" });
+        expect(prestamo.estaActivo()).toBe(true);
+        expect(libro.estaDisponible()).toBe(false);
+        expect(usuario.consultarPrestamosActivos()).toBe(1);
+    });
+
+    it("responde ERROR_DEVOLUCION si el libro ya figura como disponible", () => {
+        const { prestamo, libro } = prestarAAna();
+        assert(libro.devolver());
+
+        expect(finalizarPrestamoDetallado(prestamo, "Bueno")).toEqual({ exito: false, error: "ERROR_DEVOLUCION" });
+        expect(prestamo.estaActivo()).toBe(true);
+    });
+
+    it("responde ERROR_DEVOLUCION si la multa por retraso ya existía, y no registra otra", () => {
+        const { prestamo, usuario } = prestarAAna();
+        const tarde = new Date(prestamo.getFechaPrestamo().getTime() + UN_MES);
+        assert(usuario.registrarMulta(new Multa(prestamo.id, 5)));
+
+        expect(finalizarPrestamoDetallado(prestamo, "Bueno", "", tarde)).toEqual({ exito: false, error: "ERROR_DEVOLUCION" });
+        expect(usuario.obtenerMultas()).toHaveLength(1);
+        expect(prestamo.estaActivo()).toBe(true);
     });
 });

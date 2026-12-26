@@ -1,7 +1,32 @@
 import type { EstadoLibro } from "../tipos/estadoLibro.js";
+import type { ErrorDetalleDevolucion, ResultadoDetalleDevolucion } from "../tipos/resultadoDevolucion.js";
+import { crearExito, crearFallo } from "../tipos/resultado.js";
 import { esFechaValida, esEstadoLibro } from "../utilidades/typeGuards.js";
 
 export type { EstadoLibro };
+
+const MENSAJES_DETALLE_DEVOLUCION: Readonly<Record<ErrorDetalleDevolucion, string>> = {
+    ESTADO_LIBRO_INVALIDO: "El estado físico del libro no es válido.",
+    OBSERVACIONES_OBLIGATORIAS: "Las observaciones son obligatorias si el libro presenta daños."
+};
+
+export function validarDetalleDevolucion(
+    estadoLibro: EstadoLibro,
+    observaciones: string
+): ResultadoDetalleDevolucion {
+    if (!esEstadoLibro(estadoLibro)) {
+        return crearFallo("ESTADO_LIBRO_INVALIDO");
+    }
+
+    if (
+        estadoLibro !== "Bueno" &&
+        observaciones.trim().length === 0
+    ) {
+        return crearFallo("OBSERVACIONES_OBLIGATORIAS");
+    }
+
+    return crearExito(undefined);
+}
 
 export class DetalleDevolucion {
 
@@ -20,17 +45,10 @@ export class DetalleDevolucion {
             throw new Error("La fecha de devolución debe ser válida.");
         }
 
-        if (!esEstadoLibro(estadoLibro)) {
-            throw new Error("El estado físico del libro no es válido.");
-        }
+        const validacion = validarDetalleDevolucion(estadoLibro, observaciones);
 
-        if (
-            estadoLibro !== "Bueno" &&
-            observaciones.trim().length === 0
-        ) {
-            throw new Error(
-                "Las observaciones son obligatorias si el libro presenta daños."
-            );
+        if (!validacion.exito) {
+            throw new Error(MENSAJES_DETALLE_DEVOLUCION[validacion.error]);
         }
 
         this.fechaDevolucion = new Date(fechaDevolucion.getTime());

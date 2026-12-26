@@ -51,7 +51,7 @@ interface PrestamoRespuesta {
     readonly anulacion: AnulacionRespuesta | null;
 }
 
-type ErrorHttp = "RUTA_NO_ENCONTRADA" | "ID_INVALIDO" | "LIBRO_NO_ENCONTRADO" | "PRESTAMO_NO_ENCONTRADO" | "ERROR_INTERNO" | ErrorImportacionLibro | ErrorRetiradaLibro | ErrorValidacionPrestamo | ErrorRealizacionPrestamo | ErrorValidacionDevolucion | ErrorDevolucionPrestamo | ErrorValidacionAnulacion | ErrorAnulacionPrestamo;
+type ErrorHttp = "RUTA_NO_ENCONTRADA" | "METODO_NO_PERMITIDO" | "ID_INVALIDO" | "LIBRO_NO_ENCONTRADO" | "PRESTAMO_NO_ENCONTRADO" | "ERROR_INTERNO" | ErrorImportacionLibro | ErrorRetiradaLibro | ErrorValidacionPrestamo | ErrorRealizacionPrestamo | ErrorValidacionDevolucion | ErrorDevolucionPrestamo | ErrorValidacionAnulacion | ErrorAnulacionPrestamo;
 
 interface DefinicionError {
     readonly estado: number;
@@ -60,6 +60,7 @@ interface DefinicionError {
 
 const ERRORES_HTTP: Readonly<Record<ErrorHttp, DefinicionError>> = {
     RUTA_NO_ENCONTRADA: { estado: 404, mensaje: "No existe ningún recurso en esa ruta." },
+    METODO_NO_PERMITIDO: { estado: 405, mensaje: "La ruta existe, pero no admite ese método; la cabecera Allow indica cuáles admite." },
     ID_INVALIDO: { estado: 400, mensaje: "El id debe ser un entero positivo." },
     LIBRO_NO_ENCONTRADO: { estado: 404, mensaje: "No existe ningún libro con ese id." },
     PRESTAMO_NO_ENCONTRADO: { estado: 404, mensaje: "No existe ningún préstamo con ese id." },
@@ -180,6 +181,15 @@ async function atenderPeticion(
                 await candidata.atender({ biblioteca, peticion, respuesta }, textoId);
                 return;
             }
+        }
+
+        const permitidos = RUTAS
+            .filter((candidata) => coincidir(candidata.patron, partes) !== undefined)
+            .map((candidata) => candidata.metodo);
+
+        if (permitidos.length > 0) {
+            enviarError(respuesta, "METODO_NO_PERMITIDO", { Allow: permitidos.join(", ") });
+            return;
         }
 
         enviarError(respuesta, "RUTA_NO_ENCONTRADA");
@@ -422,10 +432,14 @@ function convertirPrestamoARespuesta(prestamo: Prestamo): PrestamoRespuesta {
     };
 }
 
-function enviarError(respuesta: ServerResponse, error: ErrorHttp): void {
+function enviarError(
+    respuesta: ServerResponse,
+    error: ErrorHttp,
+    cabeceras: Readonly<Record<string, string>> = {}
+): void {
     const { estado, mensaje } = ERRORES_HTTP[error];
     const cuerpo: ErrorRespuesta = { error, mensaje };
-    enviarJson(respuesta, estado, cuerpo);
+    enviarJson(respuesta, estado, cuerpo, cabeceras);
 }
 
 function enviarJson(

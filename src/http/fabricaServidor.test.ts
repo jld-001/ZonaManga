@@ -328,16 +328,12 @@ describe("Servidor HTTP: POST /libros", () => {
         });
     });
 
-    it("responde 404 a POST /libros/1", async () => {
+    it("responde 405 a POST /libros/1 con Allow: GET, DELETE", async () => {
         const { url } = await crearEscenario();
 
         const respuesta = await fetch(`${url}/libros/1`, { method: "POST", body: "{}" });
 
-        expect(respuesta.status).toBe(404);
-        expect(await respuesta.json()).toEqual({
-            error: "RUTA_NO_ENCONTRADA",
-            mensaje: "No existe ningún recurso en esa ruta."
-        });
+        await esperarMetodoNoPermitido(respuesta, "GET, DELETE");
     });
 });
 
@@ -441,16 +437,12 @@ describe("Servidor HTTP: DELETE /libros/:id", () => {
         });
     });
 
-    it("responde 404 a DELETE /libros, sin id", async () => {
+    it("responde 405 a DELETE /libros, sin id, con Allow: GET, POST", async () => {
         const { url } = await crearEscenario();
 
         const respuesta = await fetch(`${url}/libros`, { method: "DELETE" });
 
-        expect(respuesta.status).toBe(404);
-        expect(await respuesta.json()).toEqual({
-            error: "RUTA_NO_ENCONTRADA",
-            mensaje: "No existe ningún recurso en esa ruta."
-        });
+        await esperarMetodoNoPermitido(respuesta, "GET, POST");
     });
 });
 
@@ -544,16 +536,12 @@ describe("Servidor HTTP: GET /prestamos/:id", () => {
         });
     });
 
-    it("responde 404 a /prestamos/1 con un método que no atiende", async () => {
+    it("responde 405 a DELETE /prestamos/1 con Allow: GET", async () => {
         const { url } = await crearEscenarioConPrestamos();
 
         const respuesta = await fetch(`${url}/prestamos/1`, { method: "DELETE" });
 
-        expect(respuesta.status).toBe(404);
-        expect(await respuesta.json()).toEqual({
-            error: "RUTA_NO_ENCONTRADA",
-            mensaje: "No existe ningún recurso en esa ruta."
-        });
+        await esperarMetodoNoPermitido(respuesta, "GET");
     });
 });
 
@@ -570,6 +558,11 @@ async function enviarPrestamo(url: string, cuerpo: string): Promise<Response> {
 async function esperarError(respuesta: Response, estado: number, error: string, mensaje: string): Promise<void> {
     expect(respuesta.status).toBe(estado);
     expect(await respuesta.json()).toEqual({ error, mensaje });
+}
+
+async function esperarMetodoNoPermitido(respuesta: Response, allow: string): Promise<void> {
+    expect(respuesta.headers.get("allow")).toBe(allow);
+    await esperarError(respuesta, 405, "METODO_NO_PERMITIDO", "La ruta existe, pero no admite ese método; la cabecera Allow indica cuáles admite.");
 }
 
 describe("Servidor HTTP: POST /prestamos", () => {
@@ -733,14 +726,14 @@ describe("Servidor HTTP: POST /prestamos", () => {
     });
 
     it.each([
-        ["POST", "/prestamos/1"],
-        ["GET", "/prestamos"]
-    ])("responde 404 a %s %s", async (metodo, ruta) => {
+        ["POST", "/prestamos/1", "GET"],
+        ["GET", "/prestamos", "POST"]
+    ])("responde 405 a %s %s con Allow: %s", async (metodo, ruta, allow) => {
         const { url } = await crearEscenarioConPrestamos();
 
         const respuesta = await fetch(`${url}${ruta}`, { method: metodo });
 
-        await esperarError(respuesta, 404, "RUTA_NO_ENCONTRADA", "No existe ningún recurso en esa ruta.");
+        await esperarMetodoNoPermitido(respuesta, allow);
     });
 });
 
@@ -878,8 +871,13 @@ describe("Servidor HTTP: POST /prestamos/:id/devolucion", () => {
         await esperarError(respuesta, 500, "ERROR_DEVOLUCION", "Error interno del servidor.");
     });
 
+    it("responde 405 a GET /prestamos/1/devolucion con Allow: POST", async () => {
+        const { url } = await crearEscenarioConPrestamos();
+
+        await esperarMetodoNoPermitido(await fetch(`${url}/prestamos/1/devolucion`), "POST");
+    });
+
     it.each([
-        ["GET", "/prestamos/1/devolucion"],
         ["POST", "/prestamos/1/entrega"],
         ["POST", "/libros/1/devolucion"]
     ])("responde 404 a %s %s", async (metodo, ruta) => {
@@ -993,13 +991,16 @@ describe("Servidor HTTP: POST /prestamos/:id/anulacion", () => {
         await esperarError(respuesta, 500, "FECHA_INVALIDA", "Error interno del servidor.");
     });
 
-    it.each([
-        ["GET", "/prestamos/1/anulacion"],
-        ["POST", "/libros/1/anulacion"]
-    ])("responde 404 a %s %s", async (metodo, ruta) => {
+    it("responde 405 a GET /prestamos/1/anulacion con Allow: POST", async () => {
         const { url } = await crearEscenarioConPrestamos();
 
-        const respuesta = await fetch(`${url}${ruta}`, { method: metodo });
+        await esperarMetodoNoPermitido(await fetch(`${url}/prestamos/1/anulacion`), "POST");
+    });
+
+    it("responde 404 a POST /libros/1/anulacion", async () => {
+        const { url } = await crearEscenarioConPrestamos();
+
+        const respuesta = await fetch(`${url}/libros/1/anulacion`, { method: "POST" });
 
         await esperarError(respuesta, 404, "RUTA_NO_ENCONTRADA", "No existe ningún recurso en esa ruta.");
     });
@@ -1019,28 +1020,28 @@ describe("Servidor HTTP: rutas desconocidas", () => {
         });
     });
 
-    it("responde 404 a /libros con un método que no atiende", async () => {
+    it("responde 405 a PUT /libros con Allow: GET, POST", async () => {
         const { url } = await crearEscenario();
 
         const respuesta = await fetch(`${url}/libros`, { method: "PUT" });
 
-        expect(respuesta.status).toBe(404);
-        expect(await respuesta.json()).toEqual({
-            error: "RUTA_NO_ENCONTRADA",
-            mensaje: "No existe ningún recurso en esa ruta."
-        });
+        await esperarMetodoNoPermitido(respuesta, "GET, POST");
     });
 
-    it("responde 404 a /libros/1 con un método que no atiende", async () => {
+    it("responde 405 a PUT /libros/1 con Allow: GET, DELETE", async () => {
         const { url } = await crearEscenario();
 
         const respuesta = await fetch(`${url}/libros/1`, { method: "PUT" });
 
-        expect(respuesta.status).toBe(404);
-        expect(await respuesta.json()).toEqual({
-            error: "RUTA_NO_ENCONTRADA",
-            mensaje: "No existe ningún recurso en esa ruta."
-        });
+        await esperarMetodoNoPermitido(respuesta, "GET, DELETE");
+    });
+
+    it("responde 405 aunque el id no sea válido: primero se mira si la ruta admite el método", async () => {
+        const { url } = await crearEscenario();
+
+        const respuesta = await fetch(`${url}/libros/abc`, { method: "PUT" });
+
+        await esperarMetodoNoPermitido(respuesta, "GET, DELETE");
     });
 
     it("responde 404 a un id detrás de otro recurso", async () => {

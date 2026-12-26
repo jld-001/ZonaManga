@@ -5,9 +5,11 @@ import type { Biblioteca } from "../servicios/biblioteca.js";
 import type { ErrorImportacionLibro } from "../servicios/servicioImportacion.js";
 import type { EstadoLibro } from "../tipos/estadoLibro.js";
 import type { EstadoPrestamo } from "../tipos/estadoPrestamo.js";
+import type { ErrorAnulacionPrestamo } from "../tipos/resultadoAnulacion.js";
 import type { ErrorDevolucionPrestamo } from "../tipos/resultadoDevolucion.js";
 import type { ErrorRealizacionPrestamo } from "../tipos/resultadoPrestamo.js";
 import type { ErrorRetiradaLibro } from "../tipos/resultadoRetirada.js";
+import type { ErrorValidacionAnulacion } from "../validadores/validadorAnulacion.js";
 import type { ErrorValidacionDevolucion } from "../validadores/validadorDevolucion.js";
 import type { ErrorValidacionPrestamo } from "../validadores/validadorPrestamo.js";
 import { createServer } from "node:http";
@@ -15,6 +17,7 @@ import { text } from "node:stream/consumers";
 import { ServicioImportacion } from "../servicios/servicioImportacion.js";
 import { procesarJson } from "../utilidades/procesarJson.js";
 import { esEnteroPositivo } from "../utilidades/typeGuards.js";
+import { validarDatosAnulacion } from "../validadores/validadorAnulacion.js";
 import { validarDatosDevolucion } from "../validadores/validadorDevolucion.js";
 import { validarDatosPrestamo } from "../validadores/validadorPrestamo.js";
 
@@ -48,7 +51,7 @@ interface PrestamoRespuesta {
     readonly anulacion: AnulacionRespuesta | null;
 }
 
-type ErrorHttp = "RUTA_NO_ENCONTRADA" | "ID_INVALIDO" | "LIBRO_NO_ENCONTRADO" | "PRESTAMO_NO_ENCONTRADO" | "ERROR_INTERNO" | ErrorImportacionLibro | ErrorRetiradaLibro | ErrorValidacionPrestamo | ErrorRealizacionPrestamo | ErrorValidacionDevolucion | ErrorDevolucionPrestamo;
+type ErrorHttp = "RUTA_NO_ENCONTRADA" | "ID_INVALIDO" | "LIBRO_NO_ENCONTRADO" | "PRESTAMO_NO_ENCONTRADO" | "ERROR_INTERNO" | ErrorImportacionLibro | ErrorRetiradaLibro | ErrorValidacionPrestamo | ErrorRealizacionPrestamo | ErrorValidacionDevolucion | ErrorDevolucionPrestamo | ErrorValidacionAnulacion | ErrorAnulacionPrestamo;
 
 interface DefinicionError {
     readonly estado: number;
@@ -85,6 +88,8 @@ const ERRORES_HTTP: Readonly<Record<ErrorHttp, DefinicionError>> = {
     OBSERVACIONES_OBLIGATORIAS: { estado: 400, mensaje: "Las observaciones son obligatorias si el libro presenta daños." },
     PRESTAMO_NO_ACTIVO: { estado: 409, mensaje: "El préstamo ya no está activo." },
     ERROR_DEVOLUCION: { estado: 500, mensaje: "Error interno del servidor." },
+    ESTRUCTURA_ANULACION_INVALIDA: { estado: 400, mensaje: "El cuerpo debe ser un objeto con motivo en texto." },
+    MOTIVO_INVALIDO: { estado: 400, mensaje: "El motivo de la anulación es obligatorio." },
     ERROR_INTERNO: { estado: 500, mensaje: "Error interno del servidor." }
 };
 
@@ -146,6 +151,13 @@ async function atenderPeticion(
         if (partes.length === 4 && partes[1] === "prestamos" && partes[3] === "devolucion" && textoId !== undefined) {
             if (peticion.method === "POST") {
                 await atenderConId(textoId, respuesta, (id) => atenderDevolucionPrestamo(biblioteca, id, peticion, respuesta));
+                return;
+            }
+        }
+
+        if (partes.length === 4 && partes[1] === "prestamos" && partes[3] === "anulacion" && textoId !== undefined) {
+            if (peticion.method === "POST") {
+                await atenderConId(textoId, respuesta, (id) => atenderAnulacionPrestamo(biblioteca, id, peticion, respuesta));
                 return;
             }
         }
@@ -254,6 +266,36 @@ async function atenderDevolucionPrestamo(
 
     const { estadoLibro, observaciones } = datos.datos;
     const resultado = biblioteca.finalizarPrestamoDetallado(id, estadoLibro, observaciones);
+
+    if (!resultado.exito) {
+        enviarError(respuesta, resultado.error);
+        return;
+    }
+
+    await atenderPrestamo(biblioteca, id, respuesta);
+}
+
+async function atenderAnulacionPrestamo(
+    biblioteca: Biblioteca,
+    id: number,
+    peticion: IncomingMessage,
+    respuesta: ServerResponse
+): Promise<void> {
+    const json = procesarJson(await text(peticion));
+
+    if (!json.exito) {
+        enviarError(respuesta, json.error);
+        return;
+    }
+
+    const datos = validarDatosAnulacion(json.datos);
+
+    if (!datos.exito) {
+        enviarError(respuesta, datos.error);
+        return;
+    }
+
+    const resultado = biblioteca.anularPrestamo(id, datos.datos.motivo);
 
     if (!resultado.exito) {
         enviarError(respuesta, resultado.error);

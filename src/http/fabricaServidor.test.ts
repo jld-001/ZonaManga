@@ -891,6 +891,120 @@ describe("Servidor HTTP: POST /prestamos/:id/devolucion", () => {
     });
 });
 
+async function enviarAnulacion(url: string, idPrestamo: string, cuerpo: string): Promise<Response> {
+    return fetch(`${url}/prestamos/${idPrestamo}/anulacion`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: cuerpo
+    });
+}
+
+describe("Servidor HTTP: POST /prestamos/:id/anulacion", () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it("responde 200 con el préstamo anulado, la fecha del servidor y el libro disponible", async () => {
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(new Date("2026-11-01T12:00:00Z"));
+        const { url } = await crearEscenarioConPrestamos();
+
+        const respuesta = await enviarAnulacion(url, "1", JSON.stringify({ motivo: "  Se registró por error " }));
+
+        expect(respuesta.status).toBe(200);
+        expect(await respuesta.json()).toEqual({
+            id: 1,
+            idLibro: 1,
+            idUsuario: 1,
+            idBibliotecario: 1,
+            estado: "Anulado",
+            fechaPrestamo: "2026-11-01T10:00:00.000Z",
+            fechaLimiteDevolucion: "2026-11-08T10:00:00.000Z",
+            devolucion: null,
+            anulacion: {
+                fecha: "2026-11-01T12:00:00.000Z",
+                motivo: "Se registró por error"
+            }
+        });
+        expect(await (await fetch(`${url}/libros/1`)).json()).toMatchObject({ disponible: true });
+    });
+
+    it("no acepta la fecha del cliente: usa siempre la del servidor", async () => {
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(new Date("2026-11-03T10:00:00Z"));
+        const { url } = await crearEscenarioConPrestamos();
+
+        const respuesta = await enviarAnulacion(url, "1", JSON.stringify({ motivo: "Duplicado", fechaAnulacion: "2026-11-01T11:00:00.000Z" }));
+
+        expect(await respuesta.json()).toMatchObject({ anulacion: { fecha: "2026-11-03T10:00:00.000Z" } });
+    });
+
+    it("responde 400 con JSON_INVALIDO si el cuerpo no es JSON", async () => {
+        const { url } = await crearEscenarioConPrestamos();
+
+        await esperarError(await enviarAnulacion(url, "1", "{\"motivo\":"), 400, "JSON_INVALIDO", "El cuerpo de la petición no es un JSON válido.");
+    });
+
+    it("responde 400 con ESTRUCTURA_ANULACION_INVALIDA si falta el motivo", async () => {
+        const { url } = await crearEscenarioConPrestamos();
+
+        await esperarError(await enviarAnulacion(url, "1", "{}"), 400, "ESTRUCTURA_ANULACION_INVALIDA", "El cuerpo debe ser un objeto con motivo en texto.");
+    });
+
+    it("responde 400 con MOTIVO_INVALIDO si el motivo está en blanco, y el préstamo sigue activo", async () => {
+        const { url } = await crearEscenarioConPrestamos();
+
+        const respuesta = await enviarAnulacion(url, "1", JSON.stringify({ motivo: "   " }));
+
+        await esperarError(respuesta, 400, "MOTIVO_INVALIDO", "El motivo de la anulación es obligatorio.");
+        expect(await (await fetch(`${url}/prestamos/1`)).json()).toMatchObject({ estado: "Activo" });
+    });
+
+    it("responde 400 con ID_INVALIDO si el id de la URL no es válido", async () => {
+        const { url } = await crearEscenarioConPrestamos();
+
+        await esperarError(await enviarAnulacion(url, "0", JSON.stringify({ motivo: "Duplicado" })), 400, "ID_INVALIDO", "El id debe ser un entero positivo.");
+    });
+
+    it("responde 404 con PRESTAMO_NO_ENCONTRADO si el préstamo no existe", async () => {
+        const { url } = await crearEscenarioConPrestamos();
+
+        await esperarError(await enviarAnulacion(url, "99", JSON.stringify({ motivo: "Duplicado" })), 404, "PRESTAMO_NO_ENCONTRADO", "No existe ningún préstamo con ese id.");
+    });
+
+    it.each([
+        ["finalizado", "2"],
+        ["anulado", "3"]
+    ])("responde 409 con PRESTAMO_NO_ACTIVO si el préstamo ya está %s", async (_estado, idPrestamo) => {
+        const { url } = await crearEscenarioConPrestamos();
+
+        const respuesta = await enviarAnulacion(url, idPrestamo, JSON.stringify({ motivo: "Duplicado" }));
+
+        await esperarError(respuesta, 409, "PRESTAMO_NO_ACTIVO", "El préstamo ya no está activo.");
+    });
+
+    it("responde 500 con un mensaje genérico si el reloj del servidor da una fecha inválida", async () => {
+        const { url } = await crearEscenarioConPrestamos();
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(Number.NaN);
+
+        const respuesta = await enviarAnulacion(url, "1", JSON.stringify({ motivo: "Duplicado" }));
+
+        await esperarError(respuesta, 500, "FECHA_INVALIDA", "Error interno del servidor.");
+    });
+
+    it.each([
+        ["GET", "/prestamos/1/anulacion"],
+        ["POST", "/libros/1/anulacion"]
+    ])("responde 404 a %s %s", async (metodo, ruta) => {
+        const { url } = await crearEscenarioConPrestamos();
+
+        const respuesta = await fetch(`${url}${ruta}`, { method: metodo });
+
+        await esperarError(respuesta, 404, "RUTA_NO_ENCONTRADA", "No existe ningún recurso en esa ruta.");
+    });
+});
+
 describe("Servidor HTTP: rutas desconocidas", () => {
     it("responde 404 con código y mensaje a una ruta que no existe", async () => {
         const { url } = await crearEscenario();

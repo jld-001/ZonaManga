@@ -98,6 +98,66 @@ interface ErrorRespuesta {
     readonly mensaje: string;
 }
 
+interface ContextoPeticion {
+    readonly biblioteca: Biblioteca;
+    readonly peticion: IncomingMessage;
+    readonly respuesta: ServerResponse;
+}
+
+interface Ruta {
+    readonly metodo: "GET" | "POST" | "DELETE";
+    readonly patron: readonly string[];
+    readonly atender: (contexto: ContextoPeticion, textoId: string) => Promise<void>;
+}
+
+const RUTAS: readonly Ruta[] = [
+    {
+        metodo: "GET",
+        patron: ["libros"],
+        atender: ({ biblioteca, respuesta }) => atenderListaLibros(biblioteca, respuesta)
+    },
+    {
+        metodo: "POST",
+        patron: ["libros"],
+        atender: ({ biblioteca, peticion, respuesta }) => atenderAltaLibro(biblioteca, peticion, respuesta)
+    },
+    {
+        metodo: "GET",
+        patron: ["libros", ":id"],
+        atender: ({ biblioteca, respuesta }, textoId) =>
+            atenderConId(textoId, respuesta, (id) => atenderLibro(biblioteca, id, respuesta))
+    },
+    {
+        metodo: "DELETE",
+        patron: ["libros", ":id"],
+        atender: ({ biblioteca, respuesta }, textoId) =>
+            atenderConId(textoId, respuesta, (id) => atenderRetiradaLibro(biblioteca, id, respuesta))
+    },
+    {
+        metodo: "POST",
+        patron: ["prestamos"],
+        atender: ({ biblioteca, peticion, respuesta }) => atenderAltaPrestamo(biblioteca, peticion, respuesta)
+    },
+    {
+        metodo: "GET",
+        patron: ["prestamos", ":id"],
+        atender: ({ biblioteca, respuesta }, textoId) =>
+            atenderConId(textoId, respuesta, (id) => atenderPrestamo(biblioteca, id, respuesta))
+    },
+    {
+        metodo: "POST",
+        patron: ["prestamos", ":id", "devolucion"],
+        atender: ({ biblioteca, peticion, respuesta }, textoId) =>
+            atenderConId(textoId, respuesta, (id) => atenderDevolucionPrestamo(biblioteca, id, peticion, respuesta))
+    },
+    {
+        metodo: "POST",
+        patron: ["prestamos", ":id", "anulacion"],
+        atender: ({ biblioteca, peticion, respuesta }, textoId) =>
+            atenderConId(textoId, respuesta, (id) => atenderAnulacionPrestamo(biblioteca, id, peticion, respuesta))
+    }
+];
+
 export function crearServidor(biblioteca: Biblioteca): Server {
     return createServer((peticion, respuesta) => {
         void atenderPeticion(biblioteca, peticion, respuesta);
@@ -111,53 +171,13 @@ async function atenderPeticion(
 ): Promise<void> {
     try {
         const ruta = new URL(peticion.url ?? "/", "http://localhost").pathname;
-        const partes = ruta.split("/");
-        const textoId = partes[2];
+        const partes = ruta.split("/").slice(1);
 
-        if (peticion.method === "GET" && ruta === "/libros") {
-            await atenderListaLibros(biblioteca, respuesta);
-            return;
-        }
+        for (const candidata of RUTAS) {
+            const textoId = coincidir(candidata.patron, partes);
 
-        if (peticion.method === "POST" && ruta === "/libros") {
-            await atenderAltaLibro(biblioteca, peticion, respuesta);
-            return;
-        }
-
-        if (partes.length === 3 && partes[1] === "libros" && textoId !== undefined) {
-            if (peticion.method === "GET") {
-                await atenderConId(textoId, respuesta, (id) => atenderLibro(biblioteca, id, respuesta));
-                return;
-            }
-
-            if (peticion.method === "DELETE") {
-                await atenderConId(textoId, respuesta, (id) => atenderRetiradaLibro(biblioteca, id, respuesta));
-                return;
-            }
-        }
-
-        if (peticion.method === "POST" && ruta === "/prestamos") {
-            await atenderAltaPrestamo(biblioteca, peticion, respuesta);
-            return;
-        }
-
-        if (partes.length === 3 && partes[1] === "prestamos" && textoId !== undefined) {
-            if (peticion.method === "GET") {
-                await atenderConId(textoId, respuesta, (id) => atenderPrestamo(biblioteca, id, respuesta));
-                return;
-            }
-        }
-
-        if (partes.length === 4 && partes[1] === "prestamos" && partes[3] === "devolucion" && textoId !== undefined) {
-            if (peticion.method === "POST") {
-                await atenderConId(textoId, respuesta, (id) => atenderDevolucionPrestamo(biblioteca, id, peticion, respuesta));
-                return;
-            }
-        }
-
-        if (partes.length === 4 && partes[1] === "prestamos" && partes[3] === "anulacion" && textoId !== undefined) {
-            if (peticion.method === "POST") {
-                await atenderConId(textoId, respuesta, (id) => atenderAnulacionPrestamo(biblioteca, id, peticion, respuesta));
+            if (textoId !== undefined && candidata.metodo === peticion.method) {
+                await candidata.atender({ biblioteca, peticion, respuesta }, textoId);
                 return;
             }
         }
@@ -166,6 +186,30 @@ async function atenderPeticion(
     } catch {
         enviarError(respuesta, "ERROR_INTERNO");
     }
+}
+
+function coincidir(patron: readonly string[], partes: readonly string[]): string | undefined {
+    if (patron.length !== partes.length) {
+        return undefined;
+    }
+
+    let textoId = "";
+
+    for (const [posicion, pieza] of patron.entries()) {
+        const parte = partes[posicion];
+
+        if (parte === undefined) {
+            return undefined;
+        }
+
+        if (pieza === ":id") {
+            textoId = parte;
+        } else if (pieza !== parte) {
+            return undefined;
+        }
+    }
+
+    return textoId;
 }
 
 async function atenderListaLibros(biblioteca: Biblioteca, respuesta: ServerResponse): Promise<void> {

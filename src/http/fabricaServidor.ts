@@ -5,14 +5,17 @@ import type { Biblioteca } from "../servicios/biblioteca.js";
 import type { ErrorImportacionLibro } from "../servicios/servicioImportacion.js";
 import type { EstadoLibro } from "../tipos/estadoLibro.js";
 import type { EstadoPrestamo } from "../tipos/estadoPrestamo.js";
+import type { ErrorDevolucionPrestamo } from "../tipos/resultadoDevolucion.js";
 import type { ErrorRealizacionPrestamo } from "../tipos/resultadoPrestamo.js";
 import type { ErrorRetiradaLibro } from "../tipos/resultadoRetirada.js";
+import type { ErrorValidacionDevolucion } from "../validadores/validadorDevolucion.js";
 import type { ErrorValidacionPrestamo } from "../validadores/validadorPrestamo.js";
 import { createServer } from "node:http";
 import { text } from "node:stream/consumers";
 import { ServicioImportacion } from "../servicios/servicioImportacion.js";
 import { procesarJson } from "../utilidades/procesarJson.js";
 import { esEnteroPositivo } from "../utilidades/typeGuards.js";
+import { validarDatosDevolucion } from "../validadores/validadorDevolucion.js";
 import { validarDatosPrestamo } from "../validadores/validadorPrestamo.js";
 
 interface LibroRespuesta {
@@ -45,7 +48,7 @@ interface PrestamoRespuesta {
     readonly anulacion: AnulacionRespuesta | null;
 }
 
-type ErrorHttp = "RUTA_NO_ENCONTRADA" | "ID_INVALIDO" | "LIBRO_NO_ENCONTRADO" | "PRESTAMO_NO_ENCONTRADO" | "ERROR_INTERNO" | ErrorImportacionLibro | ErrorRetiradaLibro | ErrorValidacionPrestamo | ErrorRealizacionPrestamo;
+type ErrorHttp = "RUTA_NO_ENCONTRADA" | "ID_INVALIDO" | "LIBRO_NO_ENCONTRADO" | "PRESTAMO_NO_ENCONTRADO" | "ERROR_INTERNO" | ErrorImportacionLibro | ErrorRetiradaLibro | ErrorValidacionPrestamo | ErrorRealizacionPrestamo | ErrorValidacionDevolucion | ErrorDevolucionPrestamo;
 
 interface DefinicionError {
     readonly estado: number;
@@ -77,6 +80,11 @@ const ERRORES_HTTP: Readonly<Record<ErrorHttp, DefinicionError>> = {
     LIMITE_PRESTAMOS_ALCANZADO: { estado: 409, mensaje: "El usuario alcanzó el límite de préstamos activos." },
     ERROR_CREACION_PRESTAMO: { estado: 409, mensaje: "No se pudo crear el préstamo: cambió algo mientras se atendía la petición." },
     FECHA_INVALIDA: { estado: 500, mensaje: "Error interno del servidor." },
+    ESTRUCTURA_DEVOLUCION_INVALIDA: { estado: 400, mensaje: "El cuerpo debe ser un objeto con estadoLibro y, si se quiere, observaciones en texto." },
+    ESTADO_LIBRO_INVALIDO: { estado: 400, mensaje: "El estado del libro debe ser Bueno, Deteriorado o Dañado." },
+    OBSERVACIONES_OBLIGATORIAS: { estado: 400, mensaje: "Las observaciones son obligatorias si el libro presenta daños." },
+    PRESTAMO_NO_ACTIVO: { estado: 409, mensaje: "El préstamo ya no está activo." },
+    ERROR_DEVOLUCION: { estado: 500, mensaje: "Error interno del servidor." },
     ERROR_INTERNO: { estado: 500, mensaje: "Error interno del servidor." }
 };
 
@@ -131,6 +139,13 @@ async function atenderPeticion(
         if (partes.length === 3 && partes[1] === "prestamos" && textoId !== undefined) {
             if (peticion.method === "GET") {
                 await atenderConId(textoId, respuesta, (id) => atenderPrestamo(biblioteca, id, respuesta));
+                return;
+            }
+        }
+
+        if (partes.length === 4 && partes[1] === "prestamos" && partes[3] === "devolucion" && textoId !== undefined) {
+            if (peticion.method === "POST") {
+                await atenderConId(textoId, respuesta, (id) => atenderDevolucionPrestamo(biblioteca, id, peticion, respuesta));
                 return;
             }
         }
@@ -215,6 +230,37 @@ async function atenderAltaPrestamo(
 
     const prestamo = resultado.datos;
     enviarJson(respuesta, 201, convertirPrestamoARespuesta(prestamo), { Location: `/prestamos/${prestamo.id}` });
+}
+
+async function atenderDevolucionPrestamo(
+    biblioteca: Biblioteca,
+    id: number,
+    peticion: IncomingMessage,
+    respuesta: ServerResponse
+): Promise<void> {
+    const json = procesarJson(await text(peticion));
+
+    if (!json.exito) {
+        enviarError(respuesta, json.error);
+        return;
+    }
+
+    const datos = validarDatosDevolucion(json.datos);
+
+    if (!datos.exito) {
+        enviarError(respuesta, datos.error);
+        return;
+    }
+
+    const { estadoLibro, observaciones } = datos.datos;
+    const resultado = biblioteca.finalizarPrestamoDetallado(id, estadoLibro, observaciones);
+
+    if (!resultado.exito) {
+        enviarError(respuesta, resultado.error);
+        return;
+    }
+
+    await atenderPrestamo(biblioteca, id, respuesta);
 }
 
 async function atenderPrestamo(biblioteca: Biblioteca, id: number, respuesta: ServerResponse): Promise<void> {

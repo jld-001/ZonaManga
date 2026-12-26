@@ -744,6 +744,153 @@ describe("Servidor HTTP: POST /prestamos", () => {
     });
 });
 
+async function enviarDevolucion(url: string, idPrestamo: string, cuerpo: string): Promise<Response> {
+    return fetch(`${url}/prestamos/${idPrestamo}/devolucion`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: cuerpo
+    });
+}
+
+describe("Servidor HTTP: POST /prestamos/:id/devolucion", () => {
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+    });
+
+    it("responde 200 con el préstamo finalizado, la fecha del servidor y el libro disponible", async () => {
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(new Date("2026-11-05T10:00:00Z"));
+        const { url } = await crearEscenarioConPrestamos();
+
+        const respuesta = await enviarDevolucion(url, "1", JSON.stringify({ estadoLibro: "Deteriorado", observaciones: "  Esquina doblada " }));
+
+        expect(respuesta.status).toBe(200);
+        expect(await respuesta.json()).toEqual({
+            id: 1,
+            idLibro: 1,
+            idUsuario: 1,
+            idBibliotecario: 1,
+            estado: "Finalizado",
+            fechaPrestamo: "2026-11-01T10:00:00.000Z",
+            fechaLimiteDevolucion: "2026-11-08T10:00:00.000Z",
+            devolucion: {
+                fecha: "2026-11-05T10:00:00.000Z",
+                estadoLibro: "Deteriorado",
+                observaciones: "Esquina doblada"
+            },
+            anulacion: null
+        });
+        expect(await (await fetch(`${url}/libros/1`)).json()).toMatchObject({ disponible: true });
+    });
+
+    it("acepta un libro en buen estado sin observaciones", async () => {
+        const { url } = await crearEscenarioConPrestamos();
+
+        const respuesta = await enviarDevolucion(url, "1", JSON.stringify({ estadoLibro: "Bueno" }));
+
+        expect(respuesta.status).toBe(200);
+        expect(await respuesta.json()).toMatchObject({ estado: "Finalizado", devolucion: { estadoLibro: "Bueno", observaciones: "" } });
+    });
+
+    it("no acepta la fecha del cliente: usa siempre la del servidor", async () => {
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(new Date("2026-11-20T10:00:00Z"));
+        const { url } = await crearEscenarioConPrestamos();
+
+        const respuesta = await enviarDevolucion(url, "1", JSON.stringify({ estadoLibro: "Bueno", fechaDevolucion: "2026-11-02T10:00:00.000Z" }));
+
+        expect(await respuesta.json()).toMatchObject({ devolucion: { fecha: "2026-11-20T10:00:00.000Z" } });
+    });
+
+    it("responde 400 con JSON_INVALIDO si el cuerpo no es JSON", async () => {
+        const { url } = await crearEscenarioConPrestamos();
+
+        await esperarError(await enviarDevolucion(url, "1", "{\"estadoLibro\":"), 400, "JSON_INVALIDO", "El cuerpo de la petición no es un JSON válido.");
+    });
+
+    it("responde 400 con ESTRUCTURA_DEVOLUCION_INVALIDA si falta estadoLibro", async () => {
+        const { url } = await crearEscenarioConPrestamos();
+
+        const respuesta = await enviarDevolucion(url, "1", JSON.stringify({ observaciones: "Sin tapa" }));
+
+        await esperarError(respuesta, 400, "ESTRUCTURA_DEVOLUCION_INVALIDA", "El cuerpo debe ser un objeto con estadoLibro y, si se quiere, observaciones en texto.");
+    });
+
+    it("responde 400 con ESTADO_LIBRO_INVALIDO si el estado no existe", async () => {
+        const { url } = await crearEscenarioConPrestamos();
+
+        const respuesta = await enviarDevolucion(url, "1", JSON.stringify({ estadoLibro: "Roto" }));
+
+        await esperarError(respuesta, 400, "ESTADO_LIBRO_INVALIDO", "El estado del libro debe ser Bueno, Deteriorado o Dañado.");
+    });
+
+    it("responde 400 con OBSERVACIONES_OBLIGATORIAS si un libro dañado llega sin ellas, y el préstamo sigue activo", async () => {
+        const { url } = await crearEscenarioConPrestamos();
+
+        const respuesta = await enviarDevolucion(url, "1", JSON.stringify({ estadoLibro: "Dañado" }));
+
+        await esperarError(respuesta, 400, "OBSERVACIONES_OBLIGATORIAS", "Las observaciones son obligatorias si el libro presenta daños.");
+        expect(await (await fetch(`${url}/prestamos/1`)).json()).toMatchObject({ estado: "Activo" });
+    });
+
+    it("responde 400 con ID_INVALIDO si el id de la URL no es válido", async () => {
+        const { url } = await crearEscenarioConPrestamos();
+
+        await esperarError(await enviarDevolucion(url, "abc", JSON.stringify({ estadoLibro: "Bueno" })), 400, "ID_INVALIDO", "El id debe ser un entero positivo.");
+    });
+
+    it("responde 404 con PRESTAMO_NO_ENCONTRADO si el préstamo no existe", async () => {
+        const { url } = await crearEscenarioConPrestamos();
+
+        const respuesta = await enviarDevolucion(url, "99", JSON.stringify({ estadoLibro: "Bueno" }));
+
+        await esperarError(respuesta, 404, "PRESTAMO_NO_ENCONTRADO", "No existe ningún préstamo con ese id.");
+    });
+
+    it.each([
+        ["finalizado", "2"],
+        ["anulado", "3"]
+    ])("responde 409 con PRESTAMO_NO_ACTIVO si el préstamo ya está %s", async (_estado, idPrestamo) => {
+        const { url } = await crearEscenarioConPrestamos();
+
+        const respuesta = await enviarDevolucion(url, idPrestamo, JSON.stringify({ estadoLibro: "Bueno" }));
+
+        await esperarError(respuesta, 409, "PRESTAMO_NO_ACTIVO", "El préstamo ya no está activo.");
+    });
+
+    it("responde 500 con un mensaje genérico si el reloj del servidor da una fecha inválida", async () => {
+        const { url } = await crearEscenarioConPrestamos();
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(Number.NaN);
+
+        const respuesta = await enviarDevolucion(url, "1", JSON.stringify({ estadoLibro: "Bueno" }));
+
+        await esperarError(respuesta, 500, "FECHA_INVALIDA", "Error interno del servidor.");
+    });
+
+    it("traduce ERROR_DEVOLUCION del negocio a 500 con un mensaje genérico", async () => {
+        const { biblioteca, url } = await crearEscenarioConPrestamos();
+        vi.spyOn(biblioteca, "finalizarPrestamoDetallado").mockReturnValue(crearFallo("ERROR_DEVOLUCION"));
+
+        const respuesta = await enviarDevolucion(url, "1", JSON.stringify({ estadoLibro: "Bueno" }));
+
+        await esperarError(respuesta, 500, "ERROR_DEVOLUCION", "Error interno del servidor.");
+    });
+
+    it.each([
+        ["GET", "/prestamos/1/devolucion"],
+        ["POST", "/prestamos/1/entrega"],
+        ["POST", "/libros/1/devolucion"]
+    ])("responde 404 a %s %s", async (metodo, ruta) => {
+        const { url } = await crearEscenarioConPrestamos();
+
+        const respuesta = await fetch(`${url}${ruta}`, { method: metodo });
+
+        await esperarError(respuesta, 404, "RUTA_NO_ENCONTRADA", "No existe ningún recurso en esa ruta.");
+    });
+});
+
 describe("Servidor HTTP: rutas desconocidas", () => {
     it("responde 404 con código y mensaje a una ruta que no existe", async () => {
         const { url } = await crearEscenario();

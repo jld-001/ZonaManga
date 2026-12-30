@@ -40,5 +40,23 @@
             </tr>
         </tbody>
     </table>
+
+    <h2>Nuevo préstamo</h2>
+
+    <form>
+        <label for="libro">Libro</label>
+        <select id="libro" name="idLibro">
+            <option value="1">One Piece, vol. 1</option>
+            <option value="2">Spy x Family, vol. 1</option>
+            <option value="3">Sword Art Online, vol. 1</option>
+        </select>
+
+        <label for="carne">Nº de carné</label>
+        <input type="number" id="carne" name="idUsuario" min="1" required autocomplete="off">
+
+        <input type="hidden" name="idBibliotecario" value="1">
+
+        <button type="submit">Registrar préstamo</button>
+    </form>
 </body>
 </html>

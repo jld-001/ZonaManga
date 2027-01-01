@@ -21,8 +21,10 @@ afterEach(async () => {
     }
 });
 
+const PAGINA_PRUEBA = "<!doctype html><h1>Catálogo de prueba</h1>";
+
 async function arrancar(biblioteca: Biblioteca): Promise<string> {
-    const servidor = crearServidor(biblioteca);
+    const servidor = crearServidor(biblioteca, PAGINA_PRUEBA);
     servidoresAbiertos.push(servidor);
 
     await new Promise<void>(resolve => {
@@ -1003,6 +1005,26 @@ describe("Servidor HTTP: POST /prestamos/:id/anulacion", () => {
         const respuesta = await fetch(`${url}/libros/1/anulacion`, { method: "POST" });
 
         await esperarError(respuesta, 404, "RUTA_NO_ENCONTRADA", "No existe ningún recurso en esa ruta.");
+    });
+});
+
+describe("Servidor HTTP: GET /", () => {
+    it("responde 200 con la página y Content-Type text/html", async () => {
+        const { url } = await crearEscenario();
+
+        const respuesta = await fetch(`${url}/`);
+
+        expect(respuesta.status).toBe(200);
+        expect(respuesta.headers.get("content-type")).toBe("text/html; charset=utf-8");
+        expect(await respuesta.text()).toBe(PAGINA_PRUEBA);
+    });
+
+    it("responde 405 a POST / con Allow: GET", async () => {
+        const { url } = await crearEscenario();
+
+        const respuesta = await fetch(`${url}/`, { method: "POST" });
+
+        await esperarMetodoNoPermitido(respuesta, "GET");
     });
 });
 

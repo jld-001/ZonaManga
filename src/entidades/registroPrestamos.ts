@@ -184,6 +184,15 @@ export class RegistroPrestamos {
         return this.prestamos.obtenerIds();
     }
 
+    public calcularSiguienteIdPrestamo(): number {
+        const mayorId = this.obtenerIdsPrestamos().reduce(
+            (mayor, id) => Math.max(mayor, id),
+            0
+        );
+
+        return mayorId + 1;
+    }
+
     public obtenerTitulosLibrosPrestados(): string[] {
         return this.obtenerPrestamosActivos().map(
             prestamo => prestamo.libro.titulo

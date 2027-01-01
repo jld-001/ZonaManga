@@ -158,6 +158,28 @@ describe("RegistroPrestamos: guardar y buscar", () => {
     });
 });
 
+describe("RegistroPrestamos: siguiente id", () => {
+    it("empieza por el 1 en un registro vacío", () => {
+        const registro = new RegistroPrestamos();
+
+        expect(registro.calcularSiguienteIdPrestamo()).toBe(1);
+    });
+
+    it("sigue al mayor id con préstamos consecutivos", () => {
+        const { registro } = crearEscenario();
+
+        expect(registro.calcularSiguienteIdPrestamo()).toBe(6);
+    });
+
+    it("sigue al mayor id aunque haya huecos, sin repetir uno existente", () => {
+        const { activo, finalizado, segundoActivo } = crearEscenario();
+        const registro = crearRegistroCon([activo, finalizado, segundoActivo]);
+
+        expect(registro.obtenerIdsPrestamos()).toEqual([1, 2, 5]);
+        expect(registro.calcularSiguienteIdPrestamo()).toBe(6);
+    });
+});
+
 describe("RegistroPrestamos: listas filtradas", () => {
     it("separa los préstamos activos de los finalizados", () => {
         const { registro } = crearEscenario();

@@ -25,9 +25,6 @@ export function obtenerMensajeErrorPrestamo(
         case "ID_INVALIDO":
             return "Uno de los identificadores no es válido.";
 
-        case "ID_PRESTAMO_DUPLICADO":
-            return "El identificador del préstamo ya existe.";
-
         case "LIBRO_NO_ENCONTRADO":
             return "No se encontró el libro solicitado.";
 

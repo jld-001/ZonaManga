@@ -10,7 +10,6 @@ export type ErrorSolicitudPrestamo =
 export type ErrorRealizacionPrestamo =
     ErrorSolicitudPrestamo |
     "ID_INVALIDO" |
-    "ID_PRESTAMO_DUPLICADO" |
     "LIBRO_NO_ENCONTRADO" |
     "USUARIO_NO_ENCONTRADO" |
     "BIBLIOTECARIO_NO_ENCONTRADO" |

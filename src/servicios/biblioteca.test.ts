@@ -69,7 +69,7 @@ describe("Biblioteca: prestar", () => {
     it("presta un libro disponible y guarda el préstamo", async () => {
         const { biblioteca, libro, ana } = await crearEscenario();
 
-        const resultado = await biblioteca.realizarPrestamoDetallado(1, 1, 1, 1, FECHA);
+        const resultado = await biblioteca.realizarPrestamoDetallado(1, 1, 1, FECHA);
         assert(resultado.exito);
 
         expect(resultado.datos.libro).toBe(libro);
@@ -83,59 +83,65 @@ describe("Biblioteca: prestar", () => {
     it("realizarPrestamo entrega el préstamo o null", async () => {
         const { biblioteca } = await crearEscenario();
 
-        expect((await biblioteca.realizarPrestamo(1, 1, 1, 1, FECHA))?.id).toBe(1);
-        expect(await biblioteca.realizarPrestamo(2, 99, 1, 1, FECHA)).toBe(null);
+        expect((await biblioteca.realizarPrestamo(1, 1, 1, FECHA))?.id).toBe(1);
+        expect(await biblioteca.realizarPrestamo(99, 1, 1, FECHA)).toBe(null);
     });
 
     it("rechaza cualquier id inválido", async () => {
         const { biblioteca } = await crearEscenario();
 
-        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(-1, 1, 1, 1, FECHA))).toBe("ID_INVALIDO");
-        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 0, 1, 1, FECHA))).toBe("ID_INVALIDO");
-        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 1, 1.5, 1, FECHA))).toBe("ID_INVALIDO");
-        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 1, 1, NaN, FECHA))).toBe("ID_INVALIDO");
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(0, 1, 1, FECHA))).toBe("ID_INVALIDO");
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 1.5, 1, FECHA))).toBe("ID_INVALIDO");
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 1, NaN, FECHA))).toBe("ID_INVALIDO");
     });
 
     it("rechaza una fecha inválida", async () => {
         const { biblioteca } = await crearEscenario();
 
-        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 1, 1, 1, new Date(NaN)))).toBe("FECHA_INVALIDA");
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 1, 1, new Date(NaN)))).toBe("FECHA_INVALIDA");
     });
 
-    it("rechaza un id de préstamo repetido", async () => {
+    it("asigna ids consecutivos a los préstamos que crea", async () => {
         const { biblioteca } = await crearEscenario();
-        await biblioteca.realizarPrestamoDetallado(1, 1, 1, 1, FECHA);
 
-        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 2, 2, 1, FECHA))).toBe("ID_PRESTAMO_DUPLICADO");
+        expect((await biblioteca.realizarPrestamo(1, 1, 1, FECHA))?.id).toBe(1);
+        expect((await biblioteca.realizarPrestamo(2, 2, 1, FECHA))?.id).toBe(2);
+    });
+
+    it("un préstamo rechazado no consume id", async () => {
+        const { biblioteca } = await crearEscenario();
+
+        expect(await biblioteca.realizarPrestamo(99, 1, 1, FECHA)).toBe(null);
+        expect((await biblioteca.realizarPrestamo(1, 1, 1, FECHA))?.id).toBe(1);
     });
 
     it("informa primero del libro, después del usuario y después del bibliotecario", async () => {
         const biblioteca = crearBibliotecaEnMemoria(2, "Biblioteca Vacía");
 
-        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 1, 1, 1, FECHA))).toBe("LIBRO_NO_ENCONTRADO");
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 1, 1, FECHA))).toBe("LIBRO_NO_ENCONTRADO");
 
         await biblioteca.registrarLibro(new Libro(1, "1984", "George Orwell"));
-        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 1, 1, 1, FECHA))).toBe("USUARIO_NO_ENCONTRADO");
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 1, 1, FECHA))).toBe("USUARIO_NO_ENCONTRADO");
 
         await biblioteca.registrarUsuario(crearUsuario(1, "Ana"));
-        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 1, 1, 1, FECHA))).toBe("BIBLIOTECARIO_NO_ENCONTRADO");
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 1, 1, FECHA))).toBe("BIBLIOTECARIO_NO_ENCONTRADO");
 
         await biblioteca.registrarBibliotecario(new Bibliotecario(1, "Roberto"));
-        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 1, 1, 1, FECHA))).toBe("EXITO");
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 1, 1, FECHA))).toBe("EXITO");
     });
 
     it("no presta si el bibliotecario está inactivo", async () => {
         const { biblioteca, roberto } = await crearEscenario();
         roberto.desactivar();
 
-        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 1, 1, 1, FECHA))).toBe("BIBLIOTECARIO_INACTIVO");
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 1, 1, FECHA))).toBe("BIBLIOTECARIO_INACTIVO");
     });
 
     it("no presta un libro que ya está prestado", async () => {
         const { biblioteca } = await crearEscenario();
-        await biblioteca.realizarPrestamoDetallado(1, 1, 1, 1, FECHA);
+        await biblioteca.realizarPrestamoDetallado(1, 1, 1, FECHA);
 
-        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(2, 1, 2, 1, FECHA))).toBe("LIBRO_NO_DISPONIBLE");
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 2, 1, FECHA))).toBe("LIBRO_NO_DISPONIBLE");
     });
 
     it("dice por qué el usuario no puede pedir", async () => {
@@ -145,29 +151,29 @@ describe("Biblioteca: prestar", () => {
         carlos.registrarPrestamo();
         carlos.registrarPrestamo();
 
-        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 1, 1, 1, FECHA))).toBe("USUARIO_SUSPENDIDO");
-        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(2, 2, 2, 1, FECHA))).toBe("LIMITE_PRESTAMOS_ALCANZADO");
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 1, 1, FECHA))).toBe("USUARIO_SUSPENDIDO");
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(2, 2, 1, FECHA))).toBe("LIMITE_PRESTAMOS_ALCANZADO");
     });
 
     it("con varios fallos a la vez informa del primero de la lista", async () => {
         const { biblioteca, ana, roberto } = await crearEscenario();
-        await biblioteca.realizarPrestamoDetallado(1, 1, 2, 1, FECHA);
+        await biblioteca.realizarPrestamoDetallado(1, 2, 1, FECHA);
 
-        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(-1, 2, 1, 1, new Date(NaN)))).toBe("ID_INVALIDO");
-        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 2, 1, 1, new Date(NaN)))).toBe("FECHA_INVALIDA");
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(-1, 1, 1, new Date(NaN)))).toBe("ID_INVALIDO");
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(2, 1, 1, new Date(NaN)))).toBe("FECHA_INVALIDA");
 
         ana.suspender();
-        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(2, 1, 1, 1, FECHA))).toBe("LIBRO_NO_DISPONIBLE");
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 1, 1, FECHA))).toBe("LIBRO_NO_DISPONIBLE");
 
         roberto.desactivar();
-        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(2, 1, 1, 1, FECHA))).toBe("BIBLIOTECARIO_INACTIVO");
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 1, 1, FECHA))).toBe("BIBLIOTECARIO_INACTIVO");
     });
 
     it("un préstamo rechazado no cambia nada", async () => {
         const { biblioteca, libro, ana } = await crearEscenario();
         ana.suspender();
 
-        await biblioteca.realizarPrestamoDetallado(1, 1, 1, 1, FECHA);
+        await biblioteca.realizarPrestamoDetallado(1, 1, 1, FECHA);
 
         expect(libro.estaDisponible()).toBe(true);
         expect(ana.consultarPrestamosActivos()).toBe(0);
@@ -181,7 +187,7 @@ describe("Biblioteca: errores técnicos al prestar", () => {
         await libros.registrarLibro(new Libro(1, "1984", "George Orwell"));
         const biblioteca = new Biblioteca(3, "Sin Usuarios", libros, usuariosSinConexion, new RepositorioBibliotecariosMemoria());
 
-        await expect(biblioteca.realizarPrestamoDetallado(1, 1, 1, 1, FECHA)).rejects.toThrow("Sin conexión con la base de datos");
+        await expect(biblioteca.realizarPrestamoDetallado(1, 1, 1, FECHA)).rejects.toThrow("Sin conexión con la base de datos");
     });
 
     it("deja subir intacto el error del repositorio de bibliotecarios", async () => {
@@ -191,13 +197,13 @@ describe("Biblioteca: errores técnicos al prestar", () => {
         await usuarios.registrarUsuario(crearUsuario(1, "Ana"));
         const biblioteca = new Biblioteca(4, "Sin Bibliotecarios", libros, usuarios, bibliotecariosSinConexion);
 
-        await expect(biblioteca.realizarPrestamoDetallado(1, 1, 1, 1, FECHA)).rejects.toThrow("Sin conexión con la base de datos");
+        await expect(biblioteca.realizarPrestamoDetallado(1, 1, 1, FECHA)).rejects.toThrow("Sin conexión con la base de datos");
     });
 
     it("el error técnico gana aunque el libro tampoco exista, porque busca todo a la vez", async () => {
         const biblioteca = new Biblioteca(5, "A La Vez", new RepositorioLibrosMemoria(), usuariosSinConexion, new RepositorioBibliotecariosMemoria());
 
-        await expect(biblioteca.realizarPrestamoDetallado(1, 1, 1, 1, FECHA)).rejects.toThrow("Sin conexión con la base de datos");
+        await expect(biblioteca.realizarPrestamoDetallado(1, 1, 1, FECHA)).rejects.toThrow("Sin conexión con la base de datos");
     });
 });
 
@@ -245,7 +251,7 @@ describe("Biblioteca: retirar libros", () => {
 
     it("no retira un libro prestado y lo conserva", async () => {
         const { biblioteca } = await crearEscenario();
-        assert((await biblioteca.realizarPrestamoDetallado(1, 1, 1, 1, FECHA)).exito);
+        assert((await biblioteca.realizarPrestamoDetallado(1, 1, 1, FECHA)).exito);
 
         expect(await motivoDelFallo(biblioteca.retirarLibro(1))).toBe("LIBRO_NO_DISPONIBLE");
         expect(await biblioteca.existeLibro(1)).toBe(true);
@@ -279,7 +285,7 @@ async function crearEscenarioConEspera() {
     };
     escenario.biblioteca.suscribirAvisosApartado(grabadora);
 
-    assert((await escenario.biblioteca.realizarPrestamoDetallado(1, 1, 1, 1, FECHA)).exito);
+    assert((await escenario.biblioteca.realizarPrestamoDetallado(1, 1, 1, FECHA)).exito);
 
     return { ...escenario, beatriz, avisos };
 }
@@ -355,7 +361,7 @@ describe("Biblioteca: devolver con lista de espera", () => {
         biblioteca.finalizarPrestamo(1, "Bueno", "", DEVOLUCION);
 
         expect(avisos.length).toBe(0);
-        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(2, 1, 3, 1, DEVOLUCION))).toBe("EXITO");
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 3, 1, DEVOLUCION))).toBe("EXITO");
     });
 
     it("si la devolución falla, no aparta ni avisa", async () => {
@@ -399,7 +405,7 @@ describe("Biblioteca: libro apartado", () => {
         await biblioteca.apuntarEnListaEspera(1, 2);
         biblioteca.finalizarPrestamo(1, "Bueno", "", DEVOLUCION);
 
-        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(2, 1, 3, 1, DEVOLUCION))).toBe("LIBRO_APARTADO");
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 3, 1, DEVOLUCION))).toBe("LIBRO_APARTADO");
     });
 
     it("no se puede retirar un libro apartado, y el titular aún puede llevárselo", async () => {
@@ -409,7 +415,7 @@ describe("Biblioteca: libro apartado", () => {
 
         expect(await motivoDelFallo(biblioteca.retirarLibro(1))).toBe("LIBRO_APARTADO");
         expect(await biblioteca.existeLibro(1)).toBe(true);
-        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(2, 1, 2, 1, DEVOLUCION))).toBe("EXITO");
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 2, 1, DEVOLUCION))).toBe("EXITO");
     });
 
     it("cuando el apartado vence sin nadie más esperando, el libro ya se puede retirar", async () => {
@@ -435,7 +441,7 @@ describe("Biblioteca: libro apartado", () => {
         await biblioteca.apuntarEnListaEspera(1, 2);
         biblioteca.finalizarPrestamo(1, "Bueno", "", DEVOLUCION);
 
-        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(2, 1, 2, 1, DEVOLUCION))).toBe("EXITO");
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 2, 1, DEVOLUCION))).toBe("EXITO");
 
         biblioteca.revisarApartadosVencidos(new Date("2026-11-30T10:00:00Z"));
         expect(avisos.length).toBe(1);
@@ -446,7 +452,7 @@ describe("Biblioteca: libro apartado", () => {
         await biblioteca.apuntarEnListaEspera(1, 2);
         await biblioteca.apuntarEnListaEspera(1, 3);
         biblioteca.finalizarPrestamo(1, "Bueno", "", DEVOLUCION);
-        await biblioteca.realizarPrestamoDetallado(2, 1, 2, 1, DEVOLUCION);
+        await biblioteca.realizarPrestamoDetallado(1, 2, 1, DEVOLUCION);
 
         biblioteca.revisarApartadosVencidos(new Date("2026-11-07T10:00:00Z"));
 
@@ -461,7 +467,7 @@ describe("Biblioteca: vencimiento del apartado", () => {
         await biblioteca.apuntarEnListaEspera(1, 2);
         biblioteca.finalizarPrestamo(1, "Bueno", "", DEVOLUCION);
 
-        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(2, 1, 3, 1, new Date("2026-11-20T10:00:00Z")))).toBe("LIBRO_APARTADO");
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 3, 1, new Date("2026-11-20T10:00:00Z")))).toBe("LIBRO_APARTADO");
     });
 
     it("un segundo antes de la hora límite sigue apartado", async () => {
@@ -498,7 +504,7 @@ describe("Biblioteca: vencimiento del apartado", () => {
         biblioteca.revisarApartadosVencidos(new Date("2026-11-07T10:00:00Z"));
 
         expect(avisos.length).toBe(1);
-        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(2, 1, 3, 1, new Date("2026-11-07T10:00:00Z")))).toBe("EXITO");
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 3, 1, new Date("2026-11-07T10:00:00Z")))).toBe("EXITO");
     });
 
     it("cambiar la fecha del aviso recibido no cambia el apartado", async () => {
@@ -509,7 +515,7 @@ describe("Biblioteca: vencimiento del apartado", () => {
         avisos[0]?.fechaLimite.setFullYear(2000);
         biblioteca.revisarApartadosVencidos(new Date("2026-11-06T10:00:00Z"));
 
-        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(2, 1, 3, 1, new Date("2026-11-06T10:00:00Z")))).toBe("LIBRO_APARTADO");
+        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 3, 1, new Date("2026-11-06T10:00:00Z")))).toBe("LIBRO_APARTADO");
     });
 });
 
@@ -548,7 +554,7 @@ describe("Biblioteca: anular un préstamo", () => {
 
     it("informa de cada fallo en orden: no encontrado, no activo, motivo y fecha", async () => {
         const { biblioteca } = await crearEscenarioConEspera();
-        await biblioteca.realizarPrestamoDetallado(2, 2, 2, 1, FECHA);
+        await biblioteca.realizarPrestamoDetallado(2, 2, 1, FECHA);
         biblioteca.finalizarPrestamo(2, "Bueno", "", DEVOLUCION);
 
         expect(motivoDe(biblioteca.anularPrestamo(99, "Registrado por error", ANULACION))).toBe("PRESTAMO_NO_ENCONTRADO");
@@ -577,9 +583,11 @@ describe("Biblioteca: anular un préstamo", () => {
 
     it("el id de un préstamo anulado no se reutiliza", async () => {
         const { biblioteca } = await crearEscenarioConEspera();
+        const anulado = biblioteca.buscarPrestamoPorId(1);
         biblioteca.anularPrestamo(1, "Registrado por error", ANULACION);
 
-        expect(await motivoDelFallo(biblioteca.realizarPrestamoDetallado(1, 1, 2, 1, ANULACION))).toBe("ID_PRESTAMO_DUPLICADO");
+        expect((await biblioteca.realizarPrestamo(1, 2, 1, ANULACION))?.id).toBe(2);
+        expect(biblioteca.buscarPrestamoPorId(1)).toBe(anulado);
     });
 
     it("no cuenta el préstamo anulado en las estadísticas", async () => {
@@ -618,7 +626,7 @@ describe("Biblioteca: anular con lista de espera", () => {
         await biblioteca.apuntarEnListaEspera(1, 2);
         await biblioteca.apuntarEnListaEspera(1, 3);
         biblioteca.finalizarPrestamo(1, "Bueno", "", DEVOLUCION);
-        await biblioteca.realizarPrestamoDetallado(2, 1, 2, 1, DEVOLUCION);
+        await biblioteca.realizarPrestamoDetallado(1, 2, 1, DEVOLUCION);
 
         biblioteca.anularPrestamo(2, "Registrado por error", new Date("2026-11-06T10:00:00Z"));
 

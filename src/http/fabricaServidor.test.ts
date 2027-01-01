@@ -95,7 +95,7 @@ async function crearEscenarioConApartado() {
     assert(await biblioteca.registrarUsuario(new Usuario(1, "Ana", new PoliticaRegular(), new PoliticaMiembro())));
     assert(await biblioteca.registrarUsuario(new Usuario(2, "Carlos", new PoliticaRegular(), new PoliticaMiembro())));
     assert(await biblioteca.registrarBibliotecario(new Bibliotecario(1, "Roberto")));
-    assert((await biblioteca.realizarPrestamoDetallado(1, 1, 1, 1, new Date("2026-11-01T10:00:00Z"))).exito);
+    assert((await biblioteca.realizarPrestamoDetallado(1, 1, 1, new Date("2026-11-01T10:00:00Z"))).exito);
     assert((await biblioteca.apuntarEnListaEspera(1, 2)).exito);
     assert(biblioteca.finalizarPrestamo(1, "Bueno", "", new Date("2026-11-05T10:00:00Z")));
 
@@ -111,10 +111,10 @@ async function crearEscenarioConPrestamos() {
     assert(await biblioteca.registrarUsuario(new Usuario(2, "Carlos", new PoliticaRegular(), new PoliticaMiembro())));
     assert(await biblioteca.registrarBibliotecario(new Bibliotecario(1, "Roberto")));
 
-    assert((await biblioteca.realizarPrestamoDetallado(1, 1, 1, 1, new Date("2026-11-01T10:00:00Z"))).exito);
-    assert((await biblioteca.realizarPrestamoDetallado(2, 2, 2, 1, new Date("2026-11-01T10:00:00Z"))).exito);
+    assert((await biblioteca.realizarPrestamoDetallado(1, 1, 1, new Date("2026-11-01T10:00:00Z"))).exito);
+    assert((await biblioteca.realizarPrestamoDetallado(2, 2, 1, new Date("2026-11-01T10:00:00Z"))).exito);
     assert(biblioteca.finalizarPrestamo(2, "Deteriorado", "Esquina doblada", new Date("2026-11-05T10:00:00Z")));
-    assert((await biblioteca.realizarPrestamoDetallado(3, 3, 1, 1, new Date("2026-11-02T10:00:00Z"))).exito);
+    assert((await biblioteca.realizarPrestamoDetallado(3, 1, 1, new Date("2026-11-02T10:00:00Z"))).exito);
     assert(biblioteca.anularPrestamo(3, "Se registró por error", new Date("2026-11-02T11:00:00Z")).exito);
 
     return { biblioteca, url: await arrancar(biblioteca) };
@@ -547,7 +547,7 @@ describe("Servidor HTTP: GET /prestamos/:id", () => {
     });
 });
 
-const ALTA_VALIDA = { id: 4, idLibro: 3, idUsuario: 2, idBibliotecario: 1 };
+const ALTA_VALIDA = { idLibro: 3, idUsuario: 2, idBibliotecario: 1 };
 
 async function enviarPrestamo(url: string, cuerpo: string): Promise<Response> {
     return fetch(`${url}/prestamos`, {
@@ -606,29 +606,30 @@ describe("Servidor HTTP: POST /prestamos", () => {
         );
     });
 
-    it("no acepta la fecha del cliente: usa siempre la del servidor", async () => {
-        vi.useFakeTimers({ toFake: ["Date"] });
-        vi.setSystemTime(new Date("2026-12-25T10:00:00Z"));
+    it.each([
+        ["el id", { id: 1 }],
+        ["la fecha", { fechaPrestamo: "2030-01-01T00:00:00.000Z" }]
+    ])("responde 400 con CAMPO_NO_PERMITIDO si el cliente envía %s, y no crea el préstamo", async (_campo, extra) => {
         const { url } = await crearEscenarioConPrestamos();
 
-        const respuesta = await enviarPrestamo(url, JSON.stringify({ ...ALTA_VALIDA, fechaPrestamo: "2030-01-01T00:00:00.000Z" }));
+        const respuesta = await enviarPrestamo(url, JSON.stringify({ ...ALTA_VALIDA, ...extra }));
 
-        expect(respuesta.status).toBe(201);
-        expect(await respuesta.json()).toMatchObject({ fechaPrestamo: "2026-12-25T10:00:00.000Z" });
+        await esperarError(respuesta, 400, "CAMPO_NO_PERMITIDO", "El id y la fecha del préstamo los asigna el servidor; no los envíes.");
+        expect((await fetch(`${url}/prestamos/4`)).status).toBe(404);
     });
 
     it("responde 400 con JSON_INVALIDO si el cuerpo no es JSON", async () => {
         const { url } = await crearEscenarioConPrestamos();
 
-        await esperarError(await enviarPrestamo(url, "{\"id\": 4,"), 400, "JSON_INVALIDO", "El cuerpo de la petición no es un JSON válido.");
+        await esperarError(await enviarPrestamo(url, "{\"idLibro\": 3,"), 400, "JSON_INVALIDO", "El cuerpo de la petición no es un JSON válido.");
     });
 
     it("responde 400 con ESTRUCTURA_PRESTAMO_INVALIDA si falta un campo", async () => {
         const { url } = await crearEscenarioConPrestamos();
 
-        const respuesta = await enviarPrestamo(url, JSON.stringify({ idLibro: 3, idUsuario: 2, idBibliotecario: 1 }));
+        const respuesta = await enviarPrestamo(url, JSON.stringify({ idLibro: 3, idUsuario: 2 }));
 
-        await esperarError(respuesta, 400, "ESTRUCTURA_PRESTAMO_INVALIDA", "El cuerpo debe ser un objeto con id, idLibro, idUsuario e idBibliotecario.");
+        await esperarError(respuesta, 400, "ESTRUCTURA_PRESTAMO_INVALIDA", "El cuerpo debe ser un objeto con idLibro, idUsuario e idBibliotecario.");
     });
 
     it("responde 400 con ID_INVALIDO si un id no es un entero positivo", async () => {
@@ -637,14 +638,6 @@ describe("Servidor HTTP: POST /prestamos", () => {
         const respuesta = await enviarPrestamo(url, JSON.stringify({ ...ALTA_VALIDA, idLibro: 0 }));
 
         await esperarError(respuesta, 400, "ID_INVALIDO", "El id debe ser un entero positivo.");
-    });
-
-    it("responde 409 con ID_PRESTAMO_DUPLICADO si el id ya existe", async () => {
-        const { url } = await crearEscenarioConPrestamos();
-
-        const respuesta = await enviarPrestamo(url, JSON.stringify({ ...ALTA_VALIDA, id: 1 }));
-
-        await esperarError(respuesta, 409, "ID_PRESTAMO_DUPLICADO", "Ya existe un préstamo con ese id.");
     });
 
     it.each([
@@ -689,7 +682,7 @@ describe("Servidor HTTP: POST /prestamos", () => {
     it("responde 409 con LIBRO_APARTADO si el libro espera a otro socio de la lista", async () => {
         const { url } = await crearEscenarioConApartado();
 
-        const respuesta = await enviarPrestamo(url, JSON.stringify({ id: 2, idLibro: 1, idUsuario: 1, idBibliotecario: 1 }));
+        const respuesta = await enviarPrestamo(url, JSON.stringify({ idLibro: 1, idUsuario: 1, idBibliotecario: 1 }));
 
         await esperarError(respuesta, 409, "LIBRO_APARTADO", "El libro está apartado para un usuario de la lista de espera.");
     });

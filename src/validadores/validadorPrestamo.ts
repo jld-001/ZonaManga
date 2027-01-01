@@ -13,6 +13,7 @@ import {
 
 export type ErrorValidacionPrestamo =
     "ESTRUCTURA_PRESTAMO_INVALIDA" |
+    "CAMPO_NO_PERMITIDO" |
     "ID_INVALIDO";
 
 export function validarDatosPrestamo(
@@ -21,7 +22,6 @@ export function validarDatosPrestamo(
 
     if (
         !esObjeto(datos) ||
-        !("id" in datos) ||
         !("idLibro" in datos) ||
         !("idUsuario" in datos) ||
         !("idBibliotecario" in datos)
@@ -29,10 +29,13 @@ export function validarDatosPrestamo(
         return crearFallo("ESTRUCTURA_PRESTAMO_INVALIDA");
     }
 
-    const { id, idLibro, idUsuario, idBibliotecario } = datos;
+    if ("id" in datos || "fechaPrestamo" in datos) {
+        return crearFallo("CAMPO_NO_PERMITIDO");
+    }
+
+    const { idLibro, idUsuario, idBibliotecario } = datos;
 
     if (
-        typeof id !== "number" || !esEnteroPositivo(id) ||
         typeof idLibro !== "number" || !esEnteroPositivo(idLibro) ||
         typeof idUsuario !== "number" || !esEnteroPositivo(idUsuario) ||
         typeof idBibliotecario !== "number" || !esEnteroPositivo(idBibliotecario)
@@ -40,5 +43,5 @@ export function validarDatosPrestamo(
         return crearFallo("ID_INVALIDO");
     }
 
-    return crearExito({ id, idLibro, idUsuario, idBibliotecario });
+    return crearExito({ idLibro, idUsuario, idBibliotecario });
 }

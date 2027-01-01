@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { Bibliotecario } from "./entidades/bibliotecario.js";
 import { Libro } from "./entidades/libro.js";
 import { crearServidor } from "./http/fabricaServidor.js";
@@ -18,6 +19,8 @@ await biblioteca.registrarBibliotecario(new Bibliotecario(1, "Roberto"));
 
 await biblioteca.realizarPrestamo(1, 4, 2, 1);
 
-crearServidor(biblioteca).listen(puerto, () => {
+const pagina = await readFile(new URL("../publico/index.html", import.meta.url), "utf-8");
+
+crearServidor(biblioteca, pagina).listen(puerto, () => {
     console.log(`Servidor escuchando en http://localhost:${puerto}`);
 });

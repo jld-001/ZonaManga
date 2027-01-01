@@ -101,6 +101,7 @@ interface ErrorRespuesta {
 
 interface ContextoPeticion {
     readonly biblioteca: Biblioteca;
+    readonly pagina: string;
     readonly peticion: IncomingMessage;
     readonly respuesta: ServerResponse;
 }
@@ -112,6 +113,11 @@ interface Ruta {
 }
 
 const RUTAS: readonly Ruta[] = [
+    {
+        metodo: "GET",
+        patron: [""],
+        atender: async ({ pagina, respuesta }) => enviarHtml(respuesta, 200, pagina)
+    },
     {
         metodo: "GET",
         patron: ["libros"],
@@ -159,14 +165,15 @@ const RUTAS: readonly Ruta[] = [
     }
 ];
 
-export function crearServidor(biblioteca: Biblioteca): Server {
+export function crearServidor(biblioteca: Biblioteca, pagina: string): Server {
     return createServer((peticion, respuesta) => {
-        void atenderPeticion(biblioteca, peticion, respuesta);
+        void atenderPeticion(biblioteca, pagina, peticion, respuesta);
     });
 }
 
 async function atenderPeticion(
     biblioteca: Biblioteca,
+    pagina: string,
     peticion: IncomingMessage,
     respuesta: ServerResponse
 ): Promise<void> {
@@ -178,7 +185,7 @@ async function atenderPeticion(
             const textoId = coincidir(candidata.patron, partes);
 
             if (textoId !== undefined && candidata.metodo === peticion.method) {
-                await candidata.atender({ biblioteca, peticion, respuesta }, textoId);
+                await candidata.atender({ biblioteca, pagina, peticion, respuesta }, textoId);
                 return;
             }
         }
@@ -450,4 +457,9 @@ function enviarJson(
 ): void {
     respuesta.writeHead(estado, { "Content-Type": "application/json; charset=utf-8", ...cabeceras });
     respuesta.end(JSON.stringify(cuerpo));
+}
+
+function enviarHtml(respuesta: ServerResponse, estado: number, html: string): void {
+    respuesta.writeHead(estado, { "Content-Type": "text/html; charset=utf-8" });
+    respuesta.end(html);
 }

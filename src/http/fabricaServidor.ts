@@ -99,9 +99,15 @@ interface ErrorRespuesta {
     readonly mensaje: string;
 }
 
+export interface ArchivoEstatico {
+    readonly contenido: string;
+    readonly tipo: string;
+}
+
+export type ArchivosEstaticos = Readonly<Record<string, ArchivoEstatico>>;
+
 interface ContextoPeticion {
     readonly biblioteca: Biblioteca;
-    readonly pagina: string;
     readonly peticion: IncomingMessage;
     readonly respuesta: ServerResponse;
 }
@@ -113,11 +119,6 @@ interface Ruta {
 }
 
 const RUTAS: readonly Ruta[] = [
-    {
-        metodo: "GET",
-        patron: [""],
-        atender: async ({ pagina, respuesta }) => enviarHtml(respuesta, 200, pagina)
-    },
     {
         metodo: "GET",
         patron: ["libros"],
@@ -165,15 +166,25 @@ const RUTAS: readonly Ruta[] = [
     }
 ];
 
-export function crearServidor(biblioteca: Biblioteca, pagina: string): Server {
+export function crearServidor(biblioteca: Biblioteca, archivos: ArchivosEstaticos): Server {
+    const rutas = [...crearRutasEstaticas(archivos), ...RUTAS];
+
     return createServer((peticion, respuesta) => {
-        void atenderPeticion(biblioteca, pagina, peticion, respuesta);
+        void atenderPeticion(biblioteca, rutas, peticion, respuesta);
     });
+}
+
+function crearRutasEstaticas(archivos: ArchivosEstaticos): Ruta[] {
+    return Object.entries(archivos).map(([url, archivo]) => ({
+        metodo: "GET",
+        patron: url.split("/").slice(1),
+        atender: async ({ respuesta }) => enviarArchivo(respuesta, 200, archivo)
+    }));
 }
 
 async function atenderPeticion(
     biblioteca: Biblioteca,
-    pagina: string,
+    rutas: readonly Ruta[],
     peticion: IncomingMessage,
     respuesta: ServerResponse
 ): Promise<void> {
@@ -181,16 +192,16 @@ async function atenderPeticion(
         const ruta = new URL(peticion.url ?? "/", "http://localhost").pathname;
         const partes = ruta.split("/").slice(1);
 
-        for (const candidata of RUTAS) {
+        for (const candidata of rutas) {
             const textoId = coincidir(candidata.patron, partes);
 
             if (textoId !== undefined && candidata.metodo === peticion.method) {
-                await candidata.atender({ biblioteca, pagina, peticion, respuesta }, textoId);
+                await candidata.atender({ biblioteca, peticion, respuesta }, textoId);
                 return;
             }
         }
 
-        const permitidos = RUTAS
+        const permitidos = rutas
             .filter((candidata) => coincidir(candidata.patron, partes) !== undefined)
             .map((candidata) => candidata.metodo);
 
@@ -459,7 +470,7 @@ function enviarJson(
     respuesta.end(JSON.stringify(cuerpo));
 }
 
-function enviarHtml(respuesta: ServerResponse, estado: number, html: string): void {
-    respuesta.writeHead(estado, { "Content-Type": "text/html; charset=utf-8" });
-    respuesta.end(html);
+function enviarArchivo(respuesta: ServerResponse, estado: number, archivo: ArchivoEstatico): void {
+    respuesta.writeHead(estado, { "Content-Type": archivo.tipo });
+    respuesta.end(archivo.contenido);
 }

@@ -4,7 +4,7 @@
     "type": "module",
     "private": true,
     "scripts": {
-        "build": "tsc -p tsconfig.build.json",
+        "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.pagina.json",
         "start": "node dist/main.js",
         "dev": "npm run build && node dist/main.js",
         "servidor": "npm run build && node dist/servidor.js",

@@ -73,8 +73,8 @@ const ERRORES_HTTP: Readonly<Record<ErrorHttp, DefinicionError>> = {
     LIBRO_NO_DISPONIBLE: { estado: 409, mensaje: "El libro está prestado." },
     LIBRO_APARTADO: { estado: 409, mensaje: "El libro está apartado para un usuario de la lista de espera." },
     ERROR_RETIRADA: { estado: 409, mensaje: "No se pudo retirar el libro: cambió mientras se atendía la petición." },
-    ESTRUCTURA_PRESTAMO_INVALIDA: { estado: 400, mensaje: "El cuerpo debe ser un objeto con id, idLibro, idUsuario e idBibliotecario." },
-    ID_PRESTAMO_DUPLICADO: { estado: 409, mensaje: "Ya existe un préstamo con ese id." },
+    ESTRUCTURA_PRESTAMO_INVALIDA: { estado: 400, mensaje: "El cuerpo debe ser un objeto con idLibro, idUsuario e idBibliotecario." },
+    CAMPO_NO_PERMITIDO: { estado: 400, mensaje: "El id y la fecha del préstamo los asigna el servidor; no los envíes." },
     USUARIO_NO_ENCONTRADO: { estado: 404, mensaje: "No existe ningún usuario con ese id." },
     BIBLIOTECARIO_NO_ENCONTRADO: { estado: 404, mensaje: "No existe ningún bibliotecario con ese id." },
     BIBLIOTECARIO_INACTIVO: { estado: 409, mensaje: "El bibliotecario está inactivo." },
@@ -293,8 +293,8 @@ async function atenderAltaPrestamo(
         return;
     }
 
-    const { id, idLibro, idUsuario, idBibliotecario } = datos.datos;
-    const resultado = await biblioteca.realizarPrestamoDetallado(id, idLibro, idUsuario, idBibliotecario);
+    const { idLibro, idUsuario, idBibliotecario } = datos.datos;
+    const resultado = await biblioteca.realizarPrestamoDetallado(idLibro, idUsuario, idBibliotecario);
 
     if (!resultado.exito) {
         enviarError(respuesta, resultado.error);

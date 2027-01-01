@@ -1563,10 +1563,14 @@ class PersonaPrueba extends Persona {
         // Realizar el primer préstamo.
 
         const prestamo1 = await biblioteca.realizarPrestamo(
-            1, 1, 1, 1
+            1, 1, 1
         );
 
         console.assert(prestamo1 !== null);
+
+        // El id lo asigna la biblioteca: el primero es el 1.
+
+        console.assert(prestamo1?.id === 1);
 
         console.assert(libro1.estaDisponible() === false);
 
@@ -1582,23 +1586,19 @@ class PersonaPrueba extends Persona {
         // Rechazar préstamos inválidos.
 
         console.assert(
-            await biblioteca.realizarPrestamo(1, 2, 1, 1) === null
+            await biblioteca.realizarPrestamo(99, 1, 1) === null
         );
 
         console.assert(
-            await biblioteca.realizarPrestamo(2, 99, 1, 1) === null
+            await biblioteca.realizarPrestamo(2, 99, 1) === null
         );
 
         console.assert(
-            await biblioteca.realizarPrestamo(2, 2, 99, 1) === null
+            await biblioteca.realizarPrestamo(2, 1, 99) === null
         );
 
         console.assert(
-            await biblioteca.realizarPrestamo(2, 2, 1, 99) === null
-        );
-
-        console.assert(
-            await biblioteca.realizarPrestamo(2, 1, 2, 1) === null
+            await biblioteca.realizarPrestamo(1, 2, 1) === null
         );
 
 
@@ -1607,7 +1607,7 @@ class PersonaPrueba extends Persona {
         console.assert(await biblioteca.suspenderUsuario(2));
 
         console.assert(
-            await biblioteca.realizarPrestamo(2, 2, 2, 1) === null
+            await biblioteca.realizarPrestamo(2, 2, 1) === null
         );
 
         console.assert(await biblioteca.reactivarUsuario(2));
@@ -1618,7 +1618,7 @@ class PersonaPrueba extends Persona {
         console.assert(await biblioteca.desactivarBibliotecario(2));
 
         console.assert(
-            await biblioteca.realizarPrestamo(2, 2, 2, 2) === null
+            await biblioteca.realizarPrestamo(2, 2, 2) === null
         );
 
         console.assert(await biblioteca.activarBibliotecario(2));
@@ -1640,15 +1640,15 @@ class PersonaPrueba extends Persona {
         // Alcanzar el límite de préstamos de Ana.
 
         console.assert(
-            await biblioteca.realizarPrestamo(2, 2, 1, 1) !== null
+            await biblioteca.realizarPrestamo(2, 1, 1) !== null
         );
 
         console.assert(
-            await biblioteca.realizarPrestamo(3, 3, 1, 1) !== null
+            await biblioteca.realizarPrestamo(3, 1, 1) !== null
         );
 
         console.assert(
-            await biblioteca.realizarPrestamo(4, 4, 1, 1) === null
+            await biblioteca.realizarPrestamo(4, 1, 1) === null
         );
 
         console.assert(
@@ -1659,7 +1659,7 @@ class PersonaPrueba extends Persona {
         // Carlos todavía puede solicitar préstamos.
 
         console.assert(
-            await biblioteca.realizarPrestamo(4, 4, 2, 2) !== null
+            await biblioteca.realizarPrestamo(4, 2, 2) !== null
         );
 
         console.assert(
@@ -1772,15 +1772,15 @@ class PersonaPrueba extends Persona {
         );
 
         const prestamo1 = await biblioteca.realizarPrestamo(
-            1, 1, 1, 1
+            1, 1, 1
         );
 
         const prestamo2 = await biblioteca.realizarPrestamo(
-            2, 2, 1, 1
+            2, 1, 1
         );
 
         const prestamo3 = await biblioteca.realizarPrestamo(
-            3, 3, 2, 1
+            3, 2, 1
         );
 
         console.assert(prestamo1 !== null);
@@ -1981,11 +1981,7 @@ class PersonaPrueba extends Persona {
         console.assert(await biblioteca.activarBibliotecario(1));
 
         console.assert(
-            await biblioteca.realizarPrestamo(4, 1, 1, 1) !== null
-        );
-
-        console.assert(
-            await biblioteca.realizarPrestamo(1, 2, 1, 1) === null
+            (await biblioteca.realizarPrestamo(1, 1, 1))?.id === 4
         );
 
         console.assert(
@@ -2118,11 +2114,11 @@ class PersonaPrueba extends Persona {
             new Date("2026-12-01T10:00:00Z");
 
         const prestamo1 = await biblioteca.realizarPrestamo(
-            1, 1, 1, 1, fechaInicio
+            1, 1, 1, fechaInicio
         );
 
         const prestamo2 = await biblioteca.realizarPrestamo(
-            2, 2, 2, 1, fechaInicio
+            2, 2, 1, fechaInicio
         );
 
         console.assert(prestamo1 !== null);
@@ -2244,7 +2240,7 @@ class PersonaPrueba extends Persona {
 
         console.assert(
             await biblioteca.realizarPrestamo(
-                3, 3, 2, 1, fechaConsulta
+                3, 2, 1, fechaConsulta
             ) === null
         );
 
@@ -2299,7 +2295,7 @@ class PersonaPrueba extends Persona {
         );
 
         const prestamo3 = await biblioteca.realizarPrestamo(
-            3, 3, 2, 1, fechaConsulta
+            3, 2, 1, fechaConsulta
         );
 
         console.assert(prestamo3 !== null);
@@ -2316,7 +2312,7 @@ class PersonaPrueba extends Persona {
 
         console.assert(
             await biblioteca.realizarPrestamo(
-                4, 4, 1, 1, fechaConsulta
+                4, 1, 1, fechaConsulta
             ) === null
         );
 
@@ -2361,7 +2357,7 @@ class PersonaPrueba extends Persona {
         console.assert(ana.puedeSolicitarPrestamo());
 
         const prestamo4 = await biblioteca.realizarPrestamo(
-            4, 4, 1, 1, fechaDevolucionAna
+            4, 1, 1, fechaDevolucionAna
         );
 
         console.assert(prestamo4 !== null);
@@ -2584,7 +2580,6 @@ class PersonaPrueba extends Persona {
 
         const prestamo = await biblioteca.realizarPrestamo(
             1,
-            1,
             2,
             3,
             new Date("2026-12-01T10:00:00Z")
@@ -2793,7 +2788,6 @@ class PersonaPrueba extends Persona {
         );
 
         const prestamo = await biblioteca.realizarPrestamo(
-            1,
             1,
             1,
             2,
@@ -3038,7 +3032,6 @@ class PersonaPrueba extends Persona {
         );
 
         const prestamoRegistrado = await biblioteca.realizarPrestamo(
-            1,
             3,
             1,
             2,
@@ -3114,7 +3107,6 @@ class PersonaPrueba extends Persona {
         );
 
         const prestamo = await biblioteca.realizarPrestamo(
-            8,
             3,
             1,
             2,
@@ -3169,7 +3161,7 @@ class PersonaPrueba extends Persona {
 
         console.assert(
             JSON.stringify(ids) ===
-            JSON.stringify([1, 2, 3, 4, 5, 6, 7, 8])
+            JSON.stringify([1, 2, 3, 4, 5, 6, 7, 1])
         );
 
         const activables: Activable[] = [
@@ -3353,7 +3345,7 @@ class PersonaPrueba extends Persona {
 
         console.assert(
             biblioteca.finalizarPrestamo(
-                8,
+                prestamo.id,
                 "Bueno",
                 "",
                 new Date("2026-12-05T10:00:00Z")
@@ -3591,11 +3583,11 @@ class PersonaPrueba extends Persona {
             new Date("2026-12-01T10:00:00Z");
 
         const prestamoRegular = await biblioteca.realizarPrestamo(
-            1, 1, 2, 1, fechaPrestamo
+            1, 2, 1, fechaPrestamo
         );
 
         const prestamoMiembro = await biblioteca.realizarPrestamo(
-            2, 2, 3, 1, fechaPrestamo
+            2, 3, 1, fechaPrestamo
         );
 
         if (prestamoRegular === null || prestamoMiembro === null) {
@@ -3976,11 +3968,11 @@ class PersonaPrueba extends Persona {
             new Date("2026-12-01T10:00:00Z");
 
         const prestamoRegular = await biblioteca.realizarPrestamo(
-            1, 1, 1, 1, fechaPrestamo
+            1, 1, 1, fechaPrestamo
         );
 
         const prestamoEstudiante = await biblioteca.realizarPrestamo(
-            2, 2, 2, 1, fechaPrestamo
+            2, 2, 1, fechaPrestamo
         );
 
         if (prestamoRegular === null || prestamoEstudiante === null) {
@@ -5268,7 +5260,6 @@ class PersonaPrueba extends Persona {
             1,
             1,
             1,
-            1,
             new Date("2026-12-01T10:00:00Z")
         );
 
@@ -6105,7 +6096,6 @@ class PersonaPrueba extends Persona {
             1,
             1,
             1,
-            1,
             fechaPrestamo
         );
 
@@ -6139,7 +6129,6 @@ class PersonaPrueba extends Persona {
         );
 
         const prestamo2 = await biblioteca.realizarPrestamo(
-            2,
             2,
             1,
             1,
@@ -6288,19 +6277,19 @@ class PersonaPrueba extends Persona {
             new Date("2026-12-01T10:00:00Z");
 
         const prestamo1 = await biblioteca.realizarPrestamo(
-            1, 1, 1, 1, fechaPrestamo
+            1, 1, 1, fechaPrestamo
         );
 
         const prestamo2 = await biblioteca.realizarPrestamo(
-            2, 2, 2, 1, fechaPrestamo
+            2, 2, 1, fechaPrestamo
         );
 
         const prestamo3 = await biblioteca.realizarPrestamo(
-            3, 3, 1, 1, fechaPrestamo
+            3, 1, 1, fechaPrestamo
         );
 
         const prestamo4 = await biblioteca.realizarPrestamo(
-            4, 4, 2, 1, fechaPrestamo
+            4, 2, 1, fechaPrestamo
         );
 
         if (
@@ -8707,7 +8696,7 @@ class PersonaPrueba extends Persona {
         );
 
         const resultadoFechaInvalida = await biblioteca.realizarPrestamoDetallado(
-            82, 83, 84, 85, new Date("fecha inválida")
+            83, 84, 85, new Date("fecha inválida")
         );
 
         console.assert(
@@ -8716,7 +8705,7 @@ class PersonaPrueba extends Persona {
         );
 
         const resultadoNoFecha = await biblioteca.realizarPrestamoDetallado(
-            82, 83, 84, 85, "2026-12-01" as unknown as Date
+            83, 84, 85, "2026-12-01" as unknown as Date
         );
 
         console.assert(
@@ -9000,7 +8989,7 @@ class PersonaPrueba extends Persona {
         let mensajePrestamo = "";
 
         try {
-            await bibliotecaSinConexion.realizarPrestamoDetallado(1, 1, 1, 1);
+            await bibliotecaSinConexion.realizarPrestamoDetallado(1, 1, 1);
         } catch (error) {
             if (error instanceof Error) {
                 mensajePrestamo = error.message;
@@ -9084,7 +9073,7 @@ class PersonaPrueba extends Persona {
         console.assert(await biblioteca.registrarLibro(new Libro(1, "Refactoring", "Martin Fowler")));
         console.assert(await biblioteca.registrarUsuario(crearUsuario(1, "Ana")));
         console.assert(await biblioteca.registrarBibliotecario(new Bibliotecario(1, "Roberto")));
-        console.assert((await biblioteca.realizarPrestamoDetallado(1, 1, 1, 1, new Date("2026-12-01T10:00:00Z"))).exito);
+        console.assert((await biblioteca.realizarPrestamoDetallado(1, 1, 1, new Date("2026-12-01T10:00:00Z"))).exito);
 
         const prestamo = biblioteca.buscarPrestamoPorId(1);
 

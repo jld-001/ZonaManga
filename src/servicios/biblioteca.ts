@@ -289,7 +289,6 @@ export class Biblioteca {
     }
 
     public async realizarPrestamo(
-        idPrestamo: number,
         idLibro: number,
         idUsuario: number,
         idBibliotecario: number,
@@ -297,7 +296,6 @@ export class Biblioteca {
     ): Promise<Prestamo | null> {
         const resultado =
             await this.realizarPrestamoDetallado(
-                idPrestamo,
                 idLibro,
                 idUsuario,
                 idBibliotecario,
@@ -592,14 +590,12 @@ export class Biblioteca {
     }
 
     public async realizarPrestamoDetallado(
-        idPrestamo: number,
         idLibro: number,
         idUsuario: number,
         idBibliotecario: number,
         fechaPrestamo: Date = new Date()
     ): Promise<ResultadoRealizacionPrestamo> {
         if (
-            !esEnteroPositivo(idPrestamo) ||
             !esEnteroPositivo(idLibro) ||
             !esEnteroPositivo(idUsuario) ||
             !esEnteroPositivo(idBibliotecario)
@@ -609,12 +605,6 @@ export class Biblioteca {
 
         if (!esFechaValida(fechaPrestamo)) {
             return crearFallo("FECHA_INVALIDA");
-        }
-
-        if (this.existePrestamo(idPrestamo)) {
-            return crearFallo(
-                "ID_PRESTAMO_DUPLICADO"
-            );
         }
 
         const [libro, usuario, bibliotecario] = await Promise.all([
@@ -659,6 +649,11 @@ export class Biblioteca {
         if (!evaluacion.exito) {
             return evaluacion;
         }
+
+        // El id se calcula justo antes de crear el préstamo, sin ningún await
+        // entre medias: así dos peticiones simultáneas no pueden recibir el mismo.
+        const idPrestamo =
+            this.registroPrestamos.calcularSiguienteIdPrestamo();
 
         const prestamo = crearPrestamo(
             idPrestamo,

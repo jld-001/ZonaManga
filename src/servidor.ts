@@ -17,7 +17,7 @@ await biblioteca.registrarUsuario(crearUsuarioPorPerfil(1, "Ana", "Regular"));
 await biblioteca.registrarUsuario(crearUsuarioPorPerfil(2, "Carlos", "Regular"));
 await biblioteca.registrarBibliotecario(new Bibliotecario(1, "Roberto"));
 
-await biblioteca.realizarPrestamo(1, 4, 2, 1);
+await biblioteca.realizarPrestamo(4, 2, 1);
 
 const pagina = await readFile(new URL("../publico/index.html", import.meta.url), "utf-8");
 

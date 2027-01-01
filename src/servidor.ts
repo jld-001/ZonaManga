@@ -21,6 +21,8 @@ await biblioteca.realizarPrestamo(4, 2, 1);
 
 const pagina = await readFile(new URL("../publico/index.html", import.meta.url), "utf-8");
 
-crearServidor(biblioteca, pagina).listen(puerto, () => {
+crearServidor(biblioteca, {
+    "/": { contenido: pagina, tipo: "text/html; charset=utf-8" }
+}).listen(puerto, () => {
     console.log(`Servidor escuchando en http://localhost:${puerto}`);
 });

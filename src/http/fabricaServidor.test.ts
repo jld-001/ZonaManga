@@ -11,6 +11,7 @@ import { RepositorioUsuariosMemoria } from "../repositorios/repositorioUsuariosM
 import { Biblioteca } from "../servicios/biblioteca.js";
 import { crearBibliotecaEnMemoria } from "../servicios/fabricaBiblioteca.js";
 import { crearFallo } from "../tipos/resultado.js";
+import type { ArchivosEstaticos } from "./fabricaServidor.js";
 import { crearServidor } from "./fabricaServidor.js";
 
 const servidoresAbiertos: Server[] = [];
@@ -23,8 +24,12 @@ afterEach(async () => {
 
 const PAGINA_PRUEBA = "<!doctype html><h1>Catálogo de prueba</h1>";
 
+const ARCHIVOS_PRUEBA: ArchivosEstaticos = {
+    "/": { contenido: PAGINA_PRUEBA, tipo: "text/html; charset=utf-8" }
+};
+
 async function arrancar(biblioteca: Biblioteca): Promise<string> {
-    const servidor = crearServidor(biblioteca, PAGINA_PRUEBA);
+    const servidor = crearServidor(biblioteca, ARCHIVOS_PRUEBA);
     servidoresAbiertos.push(servidor);
 
     await new Promise<void>(resolve => {

@@ -20,9 +20,11 @@ await biblioteca.registrarBibliotecario(new Bibliotecario(1, "Roberto"));
 await biblioteca.realizarPrestamo(4, 2, 1);
 
 const pagina = await readFile(new URL("../publico/index.html", import.meta.url), "utf-8");
+const script = await readFile(new URL("../publico/prestamo.js", import.meta.url), "utf-8");
 
 crearServidor(biblioteca, {
-    "/": { contenido: pagina, tipo: "text/html; charset=utf-8" }
+    "/": { contenido: pagina, tipo: "text/html; charset=utf-8" },
+    "/prestamo.js": { contenido: script, tipo: "text/javascript; charset=utf-8" }
 }).listen(puerto, () => {
     console.log(`Servidor escuchando en http://localhost:${puerto}`);
 });

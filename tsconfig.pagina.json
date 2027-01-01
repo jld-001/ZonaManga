@@ -1,0 +1,12 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "rootDir": "./pagina",
+        "outDir": "./publico",
+        "module": "ES2022",
+        "moduleResolution": "Bundler",
+        "lib": ["ES2022", "DOM"],
+        "types": []
+    },
+    "include": ["pagina/**/*.ts"]
+}

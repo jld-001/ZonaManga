@@ -24,8 +24,11 @@ afterEach(async () => {
 
 const PAGINA_PRUEBA = "<!doctype html><h1>Catálogo de prueba</h1>";
 
+const SCRIPT_PRUEBA = "console.log(\"script de prueba\");";
+
 const ARCHIVOS_PRUEBA: ArchivosEstaticos = {
-    "/": { contenido: PAGINA_PRUEBA, tipo: "text/html; charset=utf-8" }
+    "/": { contenido: PAGINA_PRUEBA, tipo: "text/html; charset=utf-8" },
+    "/prueba.js": { contenido: SCRIPT_PRUEBA, tipo: "text/javascript; charset=utf-8" }
 };
 
 async function arrancar(biblioteca: Biblioteca): Promise<string> {
@@ -1023,6 +1026,16 @@ describe("Servidor HTTP: GET /", () => {
         const respuesta = await fetch(`${url}/`, { method: "POST" });
 
         await esperarMetodoNoPermitido(respuesta, "GET");
+    });
+
+    it("entrega cada archivo de la colección con su propio Content-Type", async () => {
+        const { url } = await crearEscenario();
+
+        const respuesta = await fetch(`${url}/prueba.js`);
+
+        expect(respuesta.status).toBe(200);
+        expect(respuesta.headers.get("content-type")).toBe("text/javascript; charset=utf-8");
+        expect(await respuesta.text()).toBe(SCRIPT_PRUEBA);
     });
 });
 
